@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 7: Collaboration Disasters</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 7: Real Collaboration Disasters</h1>
+
+<p>Eight realistic scenarios with two-person reproductions. Each teaches something specific about collaborative pain and recovery.</p>
+
+<h2>Scenario 1: Both pushed to the same branch</h2>
+
+<div class="lab">
+<h4>Lab 7A — Race to push the shared feature branch</h4>
+
+<p>Setup — both create a shared feature branch:</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch main
+git pull
+git switch -c feature/shared-work
+echo "akash's work" &gt; shared.txt
+git add shared.txt
+git commit -m "Akash adds shared work"
+git push -u origin feature/shared-work</code></pre>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git fetch
+git switch -c feature/shared-work origin/feature/shared-work
+# Now she's on the shared branch
+echo "priya's addition" &gt;&gt; shared.txt
+git add shared.txt
+git commit -m "Priya adds to shared work"
+git push</code></pre>
+
+<p>Priya's push succeeds — the remote was at Akash's commit and Priya's commit fast-forwards from there.</p>
+
+<p><span class="role role-akash">AKASH</span> — meanwhile he made his OWN second commit:</p>
+<pre><code># Akash makes another commit BEFORE pulling
+echo "akash's second" &gt;&gt; shared.txt
+git add shared.txt
+git commit -m "Akash continues"
+git push
+# REJECTED — Priya pushed in between</code></pre>
+
+<p>Akash needs to integrate Priya's work:</p>
+<pre><code>git fetch
+git rebase origin/feature/shared-work</code></pre>
+
+<p>If they edited the same lines, conflict. Resolve, <code>git add</code>, <code>git rebase --continue</code>. Then:</p>
+<pre><code>git push --force-with-lease   # because rebase rewrote his local commit
+# This succeeds because no one else pushed during the resolve
+# It would FAIL if Priya pushed again in those few seconds — that's the safety</code></pre>
+
+<p><strong>Better workflow for shared branches:</strong> always <code>git fetch &amp;&amp; git rebase</code> before starting work and before pushing. The longer between fetches, the bigger the resolve.</p>
+</div>
+
+<h2>Scenario 2: Force-push catastrophe (and recovery)</h2>
+
+<div class="lab">
+<h4>Lab 7B — Akash force-pushes over Priya's work</h4>
+
+<p>This is the disaster everyone fears. Setup:</p>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git switch -c feature/disaster
+echo "priya's important work" &gt; important.txt
+git add important.txt
+git commit -m "Priya's important commit"
+git push -u origin feature/disaster</code></pre>
+
+<p><span class="role role-akash">AKASH</span> — accidentally force-pushes:</p>
+<pre><code>git fetch
+git switch -c feature/disaster origin/feature/disaster
+
+# He resets to an earlier commit (maybe accidentally) and force-pushes
+git reset --hard HEAD~1
+git push --force          # NEVER use plain --force — use --force-with-lease
+# Priya's commit is GONE from the remote</code></pre>
+
+<p><strong>Recovery:</strong> Priya still has the commit locally. She can re-push:</p>
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git fetch
+git status
+
+# Push her commit back, since she still has it locally
+git push origin HEAD --force-with-lease
+# Or, if she has it locally but the branch tracking is confused:
+git fetch
+git push origin HEAD:feature/disaster --force-with-lease</code></pre>
+
+<p>If Priya didn't have it locally either, recovery means digging through Akash's reflog (his reset is still in his local history):</p>
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git reflog
+# Find the commit hash before the reset
+# Something like: HEAD@{2}: pull: Fast-forward — that has Priya's commit
+
+git branch rescue &lt;hash&gt;
+git push origin rescue
+# Priya can pull from origin/rescue and recover her work</code></pre>
+
+<p><strong>Lesson:</strong> always use <code>--force-with-lease</code>, not <code>--force</code>. <code>--force-with-lease</code> would have detected that Priya's commit was on the remote (since Akash's local <code>origin/feature/disaster</code> was stale) and refused.</p>
+
+<p>Even safer (Git 2.30+):</p>
+<pre><code>git push --force-with-lease --force-if-includes
+# Refuses force-push if the remote has any commits Akash hasn't seen,
+# even if his local cache hasn't been updated.</code></pre>
+</div>
+
+<h2>Scenario 3: Pull at the wrong moment</h2>
+
+<div class="lab">
+<h4>Lab 7C — Pull while uncommitted changes exist</h4>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git switch main
+git pull
+echo "priya's local changes" &gt;&gt; README.md     # uncommitted</code></pre>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+echo "akash's pushed change" &gt;&gt; README.md
+git add README.md
+git commit -m "Akash modifies README"
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — tries to pull:</p>
+<pre><code>git pull
+# error: cannot pull with rebase: You have unstaged changes.
+# error: please commit or stash them.</code></pre>
+
+<p>Three options:</p>
+<pre><code># Option A: stash, pull, unstash
+git stash
+git pull
+git stash pop
+# May conflict if the same lines changed — resolve as usual
+
+# Option B: commit and rebase
+git add README.md
+git commit -m "Priya's WIP"
+git pull       # rebases her commit on top of Akash's
+# Resolve any conflict
+
+# Option C: pull with autostash (best of both worlds — Git 2.27+)
+git pull --autostash
+# Auto-stashes, pulls, auto-pops</code></pre>
+
+<p>Set autostash as default: <code>git config --global rebase.autoStash true</code>.</p>
+</div>
+
+<h2>Scenario 4: Accidentally committed to main</h2>
+
+<div class="lab">
+<h4>Lab 7D — Move a commit from main to a new branch</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+echo "feature work" &gt; feature.txt
+git add feature.txt
+git commit -m "Add feature"
+# Realizes: this should have been on a feature branch, not main
+
+# DON'T panic. Don't push.
+# Create a branch at HEAD (where the commit is):
+git switch -c feature/oops
+
+# Now switch back to main and remove that commit:
+git switch main
+git reset --hard HEAD~1
+# main is now back to where it was; feature/oops has the commit
+
+git lg
+# main: at the previous commit
+# feature/oops: has the new commit
+
+# Push the feature branch
+git switch feature/oops
+git push -u origin feature/oops</code></pre>
+
+<p>If Akash had already pushed the bad commit to main, the right approach: revert (Lab 6H), then create the feature branch from where the revert lands. Don't force-push to main — main is usually protected anyway.</p>
+</div>
+
+<h2>Scenario 5: Lost commits after a rebase gone wrong</h2>
+
+<div class="lab">
+<h4>Lab 7E — Recover lost commits via reflog</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git switch -c feature/risky
+echo "important1" &gt; imp1.txt
+git add imp1.txt
+git commit -m "Important commit 1"
+
+echo "important2" &gt; imp2.txt
+git add imp2.txt
+git commit -m "Important commit 2"
+
+echo "important3" &gt; imp3.txt
+git add imp3.txt
+git commit -m "Important commit 3"
+
+git lg
+# 3 commits ahead of main
+
+# Now do an interactive rebase and accidentally drop them all
+git rebase -i HEAD~3
+# In the editor, change all "pick" to "drop" and save
+# Result: all 3 commits gone</code></pre>
+
+<p>Recovery:</p>
+<pre><code>git lg
+# All 3 commits gone. Branch is back at main.
+
+git reflog
+# &lt;hash3&gt; HEAD@{0}: rebase (finish): returning to refs/heads/feature/risky
+# ...
+# &lt;hashX&gt; HEAD@{N}: commit: Important commit 3
+# &lt;hashY&gt; HEAD@{M}: commit: Important commit 2
+# ...
+
+# Recover by resetting back to where you were before the rebase
+git reset --hard HEAD@{N}    # use whichever entry has "Important commit 3"
+git lg
+# Commits are back</code></pre>
+
+<p>Reflog entries last ~30 days by default. <code>git config gc.reflogExpire 90.days</code> to keep longer.</p>
+</div>
+
+<h2>Scenario 6: Two different files renamed to the same name</h2>
+
+<div class="lab">
+<h4>Lab 7F — Rename/rename conflict</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git pull
+git switch -c feature/akash-rename
+
+git mv src/main.py src/triage.py
+git commit -m "Rename main.py to triage.py"
+git push -u origin feature/akash-rename</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — at the same time:</p>
+<pre><code>git switch main
+git pull       # she doesn't have Akash's rename
+git switch -c feature/priya-rename
+
+git mv src/main.py src/handler.py
+git commit -m "Rename main.py to handler.py"
+git push -u origin feature/priya-rename</code></pre>
+
+<p>Akash merges first:</p>
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git merge feature/akash-rename
+git push</code></pre>
+
+<p>Priya tries to update her branch:</p>
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git switch feature/priya-rename
+git fetch origin
+git rebase origin/main
+# CONFLICT (rename/rename)
+
+git status
+# both deleted: src/main.py
+# added by us: src/handler.py
+# added by them: src/triage.py</code></pre>
+
+<p>This is a "rename/rename" conflict — both branches renamed the same file but to different names. Resolve by deciding which name wins:</p>
+
+<pre><code># Decide on src/triage.py (Akash's name). Remove handler.py, keep triage.py:
+git rm src/handler.py
+git status
+# nothing: src/triage.py was already there from the rebase
+
+git rebase --continue
+# Rebase completes
+git push --force-with-lease</code></pre>
+</div>
+
+<h2>Scenario 7: Binary file conflict</h2>
+
+<p>Binary files (images, PDFs, model weights) can't be merged automatically — there are no "lines" to merge. You must pick one version.</p>
+
+<div class="lab">
+<h4>Lab 7G — Resolve a binary file conflict</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git pull
+git switch -c feature/akash-image
+
+# Pretend we're updating a binary file (we'll fake it with random bytes)
+head -c 1024 /dev/urandom &gt; logo.png
+git add logo.png
+git commit -m "Add logo (Akash version)"
+git push -u origin feature/akash-image
+git switch main
+git merge feature/akash-image
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git switch -c feature/priya-image
+head -c 1024 /dev/urandom &gt; logo.png
+git add logo.png
+git commit -m "Add logo (Priya version)"
+
+git fetch origin
+git rebase origin/main
+# CONFLICT (add/add): Merge conflict in logo.png</code></pre>
+
+<p>Resolve by picking one:</p>
+<pre><code>git checkout --ours logo.png    # take Priya's version (since she's "us" during rebase... wait)</code></pre>
+
+<p>Quick reminder of the gotcha: during <strong>rebase</strong>, "ours" is the branch you're rebasing ONTO (so origin/main = Akash's), and "theirs" is your commits being replayed (Priya's). The opposite of merge. So:</p>
+
+<pre><code># During this rebase:
+git checkout --theirs logo.png  # take Priya's version (the commits being replayed)
+git checkout --ours logo.png    # take Akash's version (what's on the base)
+
+# Whichever you want, then:
+git add logo.png
+git rebase --continue</code></pre>
+
+<p>For binary files, "ours/theirs" is your only realistic option. To prevent these in the first place: use Git LFS (Part 11), store binaries outside the repo, or coordinate strictly on who edits which assets.</p>
+</div>
+
+<h2>Scenario 8: Someone pushed a secret to history</h2>
+
+<div class="lab">
+<h4>Lab 7H — Purge a secret from history</h4>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git switch main
+git pull
+echo "API_KEY=sk_live_real_secret_xyz123" &gt; .env.production
+git add .env.production
+git commit -m "Add production env (whoops)"
+git push</code></pre>
+
+<p>Akash spots it during review. The secret is in the history of main. Just deleting the file in a new commit doesn't remove it from history — anyone running <code>git log -p</code> can still see it.</p>
+
+<p><strong>Step 1: rotate the key.</strong> Anything in Git history must be assumed compromised. Get a new API key from the provider, deactivate the old one. <strong>Do this first, before any history rewriting.</strong></p>
+
+<p><strong>Step 2: purge from history.</strong> Use <code>git-filter-repo</code> (modern replacement for the deprecated <code>filter-branch</code>):</p>
+
+<pre><code>pip install git-filter-repo</code></pre>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+git pull   # get the bad commit locally too
+
+# Make a backup before destruction
+cp -r ../akash-laptop ../akash-laptop-backup
+
+# Purge the file from ALL history
+git filter-repo --path .env.production --invert-paths
+
+# Or to redact specific text in all history (keeps the files):
+# echo "sk_live_real_secret_xyz123==&gt;REDACTED" &gt; replace.txt
+# git filter-repo --replace-text replace.txt
+
+# filter-repo removes the origin remote for safety. Re-add it:
+git remote add origin ~/git-workshop/central.git
+
+# Force-push the rewritten history
+git push --force --all
+git push --force --tags</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — her local history still has the secret:</p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git fetch
+git reset --hard origin/main</code></pre>
+
+<p>Anyone else who cloned has to do the same. This is why secrets-in-history is a nightmare — you have to coordinate every person who ever cloned.</p>
+
+<div class="callout-bad">
+Even after this, GitHub caches old commits in its database for a while. If the repo is public, assume the secret was scraped within minutes. <strong>Always rotate the key.</strong>
+</div>
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> The official replacement for <code>git filter-branch</code> is <code>git-filter-repo</code>. The author's <a href="https://github.com/newren/git-filter-repo/blob/main/Documentation/git-filter-repo.txt" target="_blank">documentation</a> covers more advanced patterns: removing entire directories, pruning empty commits, redacting strings, splitting/joining repos. For one-off "remove this file from all history," BFG Repo-Cleaner (<a href="https://rtyley.github.io/bfg-repo-cleaner/" target="_blank">rtyley.github.io/bfg-repo-cleaner</a>) is even simpler.
+</div>
+
+<h2>Bonus Scenario: The "everyone pulled my bad commit" cleanup</h2>
+
+<p>You pushed a broken commit to main. Three teammates pulled it before you noticed. You can't force-push (main is protected). Now what?</p>
+
+<p>Best practice: <strong>revert</strong>, don't rewrite. <code>git revert</code> creates a new commit that undoes the bad one. Everyone pulls cleanly.</p>
+
+<pre><code>git revert &lt;bad-hash&gt;
+git push</code></pre>
+
+<p>Teammates run <code>git pull</code>. They see two new commits: the bad one (already in their history) and the revert. No conflicts unless they were actively editing the affected lines.</p>
+
+<p>If the bad commit was a merge commit:</p>
+<pre><code>git revert -m 1 &lt;merge-hash&gt;
+# -m 1 = revert as if the first parent (usually main) is the side to keep</code></pre>
+
+<p>Important caveat: reverting a merge commit makes it harder to re-merge that branch later. If the feature is fixed and you want to bring it back in, you'll need to "revert the revert" first or rebuild the feature. Linus has <a href="https://github.com/git/git/blob/master/Documentation/howto/revert-a-faulty-merge.txt" target="_blank">a famous email</a> on this nuance — worth reading.</p>
+
+<nav class="page-nav"><a href="part-06-rewriting.html" class="nav-prev">Part 6: Rewriting History</a><a href="part-08-investigation.html" class="nav-next">Part 8: Investigation</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-07-disasters";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

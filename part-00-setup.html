@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 0: Workshop Setup</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 0: Workshop Setup</h1>
+
+<p>Before any labs, you need a practice playground. We're going to simulate two people working on the same project — Akash (you, your real account) and Priya (a fake teammate). This lets you produce every collaboration scenario without needing an actual coworker.</p>
+
+<h2>0.1 Verify Git is installed</h2>
+
+<pre><code>git --version
+# Expect: git version 2.40+ (Ubuntu 24.04 ships 2.43)</code></pre>
+
+<p>If missing: <code>sudo apt update &amp;&amp; sudo apt install git</code></p>
+
+<h2>0.2 One-time global config</h2>
+
+<pre><code>git config --global user.name "Akash Kumar"
+git config --global user.email "your-real-email@domain.com"
+
+git config --global init.defaultBranch main
+git config --global pull.rebase true
+git config --global push.default current
+git config --global fetch.prune true
+git config --global rerere.enabled true
+git config --global diff.colorMoved zebra
+git config --global core.editor "nano"
+
+# Verify
+git config --global --list</code></pre>
+
+<p>Each setting explained:</p>
+<ul>
+<li><code>init.defaultBranch main</code> — modern default, replaces "master".</li>
+<li><code>pull.rebase true</code> — makes <code>git pull</code> rebase your work on top of incoming changes instead of creating merge commits.</li>
+<li><code>push.default current</code> — <code>git push</code> only pushes the current branch.</li>
+<li><code>fetch.prune true</code> — <code>git fetch</code> auto-deletes remote-tracking refs for branches deleted on the remote.</li>
+<li><code>rerere.enabled true</code> — "reuse recorded resolution" — Git remembers conflict resolutions so repeat conflicts auto-resolve.</li>
+<li><code>diff.colorMoved zebra</code> — highlights moved code blocks differently from added/removed.</li>
+</ul>
+
+<h2>0.3 Create the workshop folder</h2>
+
+<pre><code>mkdir -p ~/git-workshop
+cd ~/git-workshop</code></pre>
+
+<p>Everything in this curriculum happens inside <code>~/git-workshop/</code>. When labs say "go back to the workshop folder," they mean here.</p>
+
+<h2>0.4 Create a "fake remote" for two-person practice</h2>
+
+<p>When two people collaborate, both push/pull from a central remote (GitHub, GitLab). For practice, we'll create a "bare" Git repository on your laptop that acts as that central remote. Both Akash and Priya will push to it.</p>
+
+<pre><code>cd ~/git-workshop
+git init --bare central.git
+ls central.git/
+# Expect: HEAD config description hooks info objects refs</code></pre>
+
+<p>A "bare" repository has no working files — just the <code>.git/</code> contents. It's what GitHub stores on its servers. You can't <code>cd</code> into it and edit files — you push and pull to/from it.</p>
+
+<h2>0.5 Create two clones — Akash and Priya</h2>
+
+<p>These are two separate folders, each acting like a different person's laptop:</p>
+
+<pre><code>cd ~/git-workshop
+git clone central.git akash-laptop
+git clone central.git priya-laptop
+
+ls
+# central.git  akash-laptop  priya-laptop</code></pre>
+
+<p>Configure Priya's clone with a different identity (so commits look like they're from her):</p>
+
+<pre><code>cd ~/git-workshop/priya-laptop
+git config user.name "Priya Sharma"
+git config user.email "priya@example.com"
+
+# Verify (this is local to this clone, doesn't affect global)
+git config user.name
+# Priya Sharma</code></pre>
+
+<p>Akash's clone uses your global identity by default — no extra config.</p>
+
+<h2>0.6 Make the first commit</h2>
+
+<pre><code>cd ~/git-workshop/akash-laptop
+echo "# Customer Support Bot" &gt; README.md
+git add README.md
+git commit -m "Initial commit"
+git push origin main</code></pre>
+
+<p>If push complains about "no upstream branch":</p>
+<pre><code>git push -u origin main</code></pre>
+
+<p>Pull this commit into Priya's clone:</p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git pull
+ls
+# README.md  ← she has it now</code></pre>
+
+<div class="checkpoint">
+<strong>Checkpoint:</strong> You should now have:
+<ul>
+<li><code>~/git-workshop/central.git/</code> — the "GitHub" — bare repo</li>
+<li><code>~/git-workshop/akash-laptop/</code> — your developer clone (uses your name)</li>
+<li><code>~/git-workshop/priya-laptop/</code> — teammate clone (uses Priya's name)</li>
+<li>Both clones have the README.md commit</li>
+</ul>
+This setup unlocks every collaboration lab in this curriculum.
+</div>
+
+<h2>0.7 Two terminals, side by side</h2>
+
+<p>Open two terminal windows or two tabs. In one, <code>cd ~/git-workshop/akash-laptop</code>. In the other, <code>cd ~/git-workshop/priya-laptop</code>. Color-code the prompts so you don't lose track:</p>
+
+<pre><code># In Akash's terminal
+PS1='\[\e[32m\]akash@\W\$\[\e[0m\] '   # green prompt
+
+# In Priya's terminal
+PS1='\[\e[35m\]priya@\W\$\[\e[0m\] '   # magenta prompt</code></pre>
+
+<p>Throughout this guide you'll see badges like <span class="role role-akash">AKASH</span> and <span class="role role-priya">PRIYA</span> telling you which terminal to use.</p>
+
+<h2>0.8 Install one helpful tool</h2>
+
+<p><code>lazygit</code> is a TUI for Git that's blazing fast and shows you the state of your repo at a glance. Worth installing now even though we'll use the CLI for everything in this guide:</p>
+
+<pre><code># Ubuntu 24.04+
+sudo add-apt-repository ppa:lazygit-team/release -y
+sudo apt update
+sudo apt install lazygit
+
+# Or via Homebrew on Mac
+brew install lazygit
+
+# Verify
+lazygit --version</code></pre>
+
+<p>You'll launch it with just <code>lazygit</code> from inside any repo. It's optional but you'll thank yourself later.</p>
+
+<div class="external-ref">
+<strong>External reference:</strong> If you want a richer guide to setting up your Git environment (multiple identities for work vs personal, GPG signing, advanced aliases), see <a href="https://stevenharman.net/git-team-config-with-includeif" target="_blank"><code>git config --global includeIf</code></a> for conditional configuration based on directory.
+</div>
+
+<nav class="page-nav"><a href="index.html" class="nav-prev">Git Mastery — Home</a><a href="part-01-first-commits.html" class="nav-next">Part 1: First Commits</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-00-setup";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

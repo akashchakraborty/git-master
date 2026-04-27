@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 11: Advanced Git</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 11: Advanced Git</h1>
+
+<p>The features that separate competent users from experts. None are required for daily work, but each one solves a specific problem elegantly. Pick the ones that match what you actually do.</p>
+
+<h2>11.1 Worktrees — multiple branches checked out simultaneously</h2>
+
+<p>The single most underused Git feature. Need to keep working on a feature but also do a hotfix on main? You don't have to stash, commit-WIP, or clone again. Worktrees give you a second working directory pointed at a different branch, sharing the same <code>.git/</code>.</p>
+
+<div class="lab">
+<h4>Lab 11A — Use a worktree for a hotfix without disturbing your feature</h4>
+
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch main
+git pull
+git switch -c feature/long-task
+
+# Pretend you're deep in feature work
+echo "lots of progress" &gt; long-progress.txt
+git add long-progress.txt
+git commit -m "Lots of WIP work"
+echo "more progress" &gt;&gt; long-progress.txt
+# (uncommitted changes left in working dir)
+
+# Suddenly: HOTFIX needed on main
+# Without worktrees, you'd stash, switch, fix, push, switch back, unstash
+# With worktrees:
+git worktree add ../hotfix main
+cd ../hotfix
+ls   # this is a fresh checkout of main, untouched by your feature work
+echo "urgent fix" &gt; urgent.txt
+git add urgent.txt
+git commit -m "Urgent fix"
+git push
+
+# Back to your feature
+cd ~/git-workshop/akash-laptop
+ls
+# Your uncommitted changes are still there
+cat long-progress.txt
+# more progress
+
+# Cleanup when done
+git worktree remove ../hotfix
+git worktree list</code></pre>
+</div>
+
+<p>Multiple worktrees can coexist. Each can be on a different branch. They share the same object database (cheap) but have independent working directories and indexes.</p>
+
+<p>Common worktree operations:</p>
+<pre><code>git worktree add ../path branch-name      # add (existing branch)
+git worktree add -b new-branch ../path    # add (create new branch)
+git worktree add --detach ../path HEAD~5  # detached worktree at a commit
+git worktree list                          # all worktrees
+git worktree remove ../path                # remove
+git worktree prune                         # clean up stale entries</code></pre>
+
+<p>One restriction: you can't have the same branch checked out in two worktrees simultaneously. Git enforces this so you don't get conflicting writes.</p>
+
+<h2>11.2 Submodules</h2>
+
+<p>Embed one Git repo inside another. The parent repo records "at this path, use that repo at this exact commit." Useful when you genuinely need source-level coupling — e.g., a vendored dependency you patch locally.</p>
+
+<div class="lab">
+<h4>Lab 11B — Add a submodule</h4>
+
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch -c experiment/submodule
+git submodule add https://github.com/firstcontributions/first-contributions.git vendor/fc
+
+ls vendor/fc/                                # full repo here
+git status
+# new file: .gitmodules
+# new file: vendor/fc
+
+cat .gitmodules
+# [submodule "vendor/fc"]
+#     path = vendor/fc
+#     url = https://github.com/firstcontributions/first-contributions.git
+
+git commit -m "Add fc as submodule"
+
+# Cloning a project with submodules
+# git clone --recurse-submodules &lt;url&gt;
+
+# After cloning normally, init submodules
+# git submodule update --init --recursive
+
+# Update submodules to their latest from origin
+git submodule update --remote
+
+# Pin submodule to a specific commit
+cd vendor/fc
+git checkout &lt;hash&gt;
+cd -
+git add vendor/fc
+git commit -m "Pin fc to specific commit"</code></pre>
+
+<p>Cleanup:</p>
+<pre><code>git switch main
+git branch -D experiment/submodule</code></pre>
+</div>
+
+<div class="callout">
+<strong>Honest take on submodules:</strong> they're notoriously confusing. Branching, commits, "did you push the submodule too?" — many teams have been burned. Most modern teams avoid them in favor of a package manager (pip, npm, Cargo, Go modules). Use submodules only when:
+<ul>
+<li>You genuinely need a specific commit pinned (not a version range).</li>
+<li>You may patch the dependency locally and need to track those patches.</li>
+<li>The dependency isn't on a package registry.</li>
+</ul>
+Otherwise, prefer your language's package manager.
+</div>
+
+<h2>11.3 Subtrees</h2>
+
+<p>An alternative to submodules. Copies a remote repo's content into a subdirectory of your repo, with a special merge-base mechanism for syncing. Simpler usage, but the history is intermingled.</p>
+
+<pre><code># Add a subtree (one-time)
+git subtree add --prefix=vendor/lib https://github.com/x/lib.git main --squash
+
+# Update later
+git subtree pull --prefix=vendor/lib https://github.com/x/lib.git main --squash
+
+# Push your changes back upstream (advanced)
+git subtree push --prefix=vendor/lib https://github.com/x/lib.git their-branch</code></pre>
+
+<p>When to use subtree over submodule: when contributors shouldn't need to know it's a vendored dependency. They just see files in a folder.</p>
+
+<h2>11.4 Hooks — code that runs at Git events</h2>
+
+<p>Hooks live in <code>.git/hooks/</code> as executable scripts. Common ones:</p>
+
+<ul>
+<li><code>pre-commit</code> — runs before a commit is created. Reject the commit if your linter fails.</li>
+<li><code>commit-msg</code> — validate commit message format.</li>
+<li><code>pre-push</code> — runs before a push. Run tests.</li>
+<li><code>post-merge</code> — runs after pull/merge. Refresh dependencies.</li>
+<li><code>post-checkout</code> — runs after switching branches. Rebuild caches.</li>
+</ul>
+
+<p>Hooks aren't tracked by Git (they live inside <code>.git/</code>). To share with the team, use a hook manager.</p>
+
+<div class="lab">
+<h4>Lab 11C — Set up pre-commit framework</h4>
+
+<p>Don't write hooks from scratch. Use <a href="https://pre-commit.com/" target="_blank">pre-commit</a>, the de-facto standard hook framework:</p>
+
+<pre><code>pip install pre-commit
+
+cd ~/git-workshop/akash-laptop
+
+cat &gt; .pre-commit-config.yaml &lt;&lt;'EOF'
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+      - id: check-merge-conflict
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.0
+    hooks:
+      - id: ruff
+      - id: ruff-format
+EOF
+
+git add .pre-commit-config.yaml
+git commit -m "Add pre-commit config"
+
+# Install hooks (writes to .git/hooks/pre-commit)
+pre-commit install
+
+# Test it
+echo "x = 1   " &gt; bad.py    # trailing whitespace
+git add bad.py
+git commit -m "Test"
+# pre-commit fixes the whitespace, fails the commit, asks you to retry
+
+git add bad.py
+git commit -m "Test"
+# Now passes</code></pre>
+
+<p>The brilliant thing: <code>.pre-commit-config.yaml</code> is committed. New team members run <code>pre-commit install</code> once and they're enrolled. The hook configuration is versioned with the code.</p>
+</div>
+
+<p>Other useful pre-commit hooks (search the <a href="https://pre-commit.com/hooks.html" target="_blank">hook directory</a>):</p>
+<ul>
+<li><code>detect-secrets</code> — block accidental secret commits</li>
+<li><code>commitizen</code> — enforce conventional commit messages</li>
+<li><code>shellcheck</code> — lint bash scripts</li>
+<li><code>black</code>, <code>mypy</code>, <code>isort</code> — Python formatting/typing</li>
+<li><code>prettier</code>, <code>eslint</code> — JS/TS</li>
+<li><code>terraform_fmt</code>, <code>terraform_validate</code></li>
+</ul>
+
+<h2>11.5 Tags &amp; releases</h2>
+
+<div class="lab">
+<h4>Lab 11D — Tag a release properly</h4>
+
+<pre><code># Lightweight tag (just a label, no metadata)
+git tag v1.0.0-rc1
+
+# Annotated tag — proper release marker with author, date, message
+git tag -a v1.0.0 -m "Release 1.0.0
+
+Highlights:
+- Triage classifier with structured output
+- Qdrant-based incident KB
+- Multi-tool agent with SearXNG search"
+
+# Tag a specific commit (not just HEAD)
+git tag -a v0.9.0 &lt;hash&gt; -m "Beta release"
+
+# List tags
+git tag                    # all
+git tag -l "v1.*"          # filtered
+
+# See a tag's metadata
+git show v1.0.0
+
+# Tags don't push automatically — you have to opt in
+git push origin v1.0.0
+git push origin --tags     # all annotated tags
+
+# Delete a tag
+git tag -d v1.0.0-rc1                       # local
+git push origin --delete v1.0.0-rc1         # remote</code></pre>
+</div>
+
+<p>Tag conventions:</p>
+<ul>
+<li>Use <a href="https://semver.org/" target="_blank">semantic versioning</a>: <code>vMAJOR.MINOR.PATCH</code>.</li>
+<li>Pre-releases: <code>v1.0.0-alpha.1</code>, <code>v1.0.0-rc.2</code>.</li>
+<li>Always use annotated tags for releases (<code>git tag -a</code>). Lightweight tags are fine for transient markers.</li>
+<li>Sign release tags: <code>git tag -s v1.0.0 -m "..."</code>. CI tooling can verify signatures.</li>
+</ul>
+
+<h2>11.6 Git LFS — Large File Storage</h2>
+
+<p>Git is bad at large binary files (model weights, design files, large datasets). LFS replaces them with text pointers in your repo and stores actual content in a separate LFS server.</p>
+
+<pre><code># One-time setup per machine
+sudo apt install git-lfs
+git lfs install
+
+# Per-repo: track patterns. Creates/updates .gitattributes — commit it.
+git lfs track "*.psd"
+git lfs track "*.zip"
+git lfs track "models/*.bin"
+
+git add .gitattributes
+git add my-design.psd
+git commit -m "Add design"
+# .psd is stored in LFS; the repo only has a small pointer
+
+# View LFS-tracked files
+git lfs ls-files
+
+# Migrate existing large files to LFS (for files already in history)
+git lfs migrate import --include="*.bin"</code></pre>
+
+<p>GitHub's free LFS quotas are tiny (1 GB storage, 1 GB bandwidth/month). For ML model weights, prefer dedicated storage:</p>
+<ul>
+<li><a href="https://huggingface.co/" target="_blank">Hugging Face Hub</a> — free for ML models</li>
+<li><a href="https://dvc.org/" target="_blank">DVC (Data Version Control)</a> — Git-like versioning for large data, stores in S3/GCS/Azure</li>
+<li>Plain S3 with versioning enabled and a manifest in Git</li>
+</ul>
+
+<h2>11.7 Sparse checkout & partial clone</h2>
+
+<p>For huge repos where you don't need every file.</p>
+
+<h3>Partial clone — fetch metadata, lazy-fetch blobs</h3>
+
+<pre><code># Clone without fetching file contents — just commits and tree structure
+git clone --filter=blob:none https://github.com/torvalds/linux.git
+# Much faster initial clone. Blobs fetched on demand when you check files out.
+
+# Or limit to recent history
+git clone --depth=1 https://github.com/torvalds/linux.git
+# Shallow clone — only the tip commit. Fastest possible.
+
+# Need history later? Deepen:
+git fetch --deepen=100
+# Or fetch everything:
+git fetch --unshallow</code></pre>
+
+<h3>Sparse checkout — only materialize a subset of files</h3>
+
+<pre><code>git clone --filter=blob:none --sparse https://github.com/big/repo.git
+cd repo
+
+git sparse-checkout init --cone
+git sparse-checkout set src/myteam docs/myteam
+# Now only src/myteam and docs/myteam exist on disk
+
+# See what's currently materialized
+git sparse-checkout list
+
+# Add more
+git sparse-checkout add tests/
+
+# Disable (full checkout)
+git sparse-checkout disable</code></pre>
+
+<p>The <code>--cone</code> mode is faster and matches by directory. Without <code>--cone</code> you can use full gitignore-style patterns but with a performance hit.</p>
+
+<h2>11.8 git notes — metadata without commits</h2>
+
+<p>Attach extra info to commits without changing them. Useful for build IDs, review notes, automated annotations.</p>
+
+<pre><code>git notes add -m "Reviewed by Akash, deployed to staging 2026-04-27"
+git log --show-notes
+# Notes appear under the commit they belong to
+
+# Edit a note
+git notes edit HEAD
+
+# Notes are in their own ref, not pushed by default
+git push origin refs/notes/commits
+
+# Pull notes from remote
+git fetch origin refs/notes/commits:refs/notes/commits</code></pre>
+
+<p>Most people never use notes, but they're elegant for systems that want to attach metadata without polluting commit history. CI tools sometimes use them.</p>
+
+<h2>11.9 git replace — swap a commit without rewriting</h2>
+
+<p>Sometimes you want to "replace" a commit (e.g., one with bad metadata or sensitive info) without rewriting all descendants. <code>git replace</code> creates a substitute reference.</p>
+
+<pre><code># Make a fixed version of a commit (e.g., remove sensitive info)
+git commit-tree &lt;tree-hash&gt; -p &lt;parent-hash&gt; -m "Cleaned message" &gt; new-hash.txt
+
+# Replace the old commit
+git replace &lt;old-hash&gt; &lt;new-hash&gt;
+
+# Now `git log` shows the replacement instead of the original.
+# But the old commit still exists — it's just hidden.
+
+# To make the replacement permanent (rewrite history for real):
+git filter-repo --replace-refs delete-no-add</code></pre>
+
+<p>This is rarely used but useful in unusual situations like history cleanup that must preserve some commit hashes for archived references.</p>
+
+<h2>11.10 Git bundle — repo over USB / air-gapped</h2>
+
+<p>A bundle is a single file containing everything needed to reconstruct a repo or transfer commits. Useful when you can't reach a remote.</p>
+
+<pre><code># Create a bundle of the entire repo
+git bundle create my-repo.bundle --all
+
+# Or just one branch
+git bundle create main.bundle main
+
+# Or a range of commits
+git bundle create recent.bundle HEAD~10..HEAD
+
+# Verify a bundle
+git bundle verify my-repo.bundle
+
+# Clone from a bundle
+git clone my-repo.bundle restored-repo
+cd restored-repo
+
+# Fetch from a bundle (apply commits to existing repo)
+git fetch ../my-repo.bundle main:imported-main</code></pre>
+
+<p>Useful in air-gapped environments, isolated networks, or when you literally need to put a Git repo on a USB drive.</p>
+
+<h2>11.11 Custom merge drivers</h2>
+
+<p>Cover this briefly in Part 5. Full power: you can write any merge logic you want.</p>
+
+<pre><code># In .gitattributes (committed):
+package-lock.json merge=theirs
+CHANGELOG.md      merge=union
+*.generated.py    merge=ours
+
+# In .git/config or ~/.gitconfig:
+[merge "theirs"]
+    name = always take incoming
+    driver = mv -f %B %A
+
+[merge "ours"]
+    name = always keep current
+    driver = true
+
+# 'union' is built-in — concatenates both sides line-by-line</code></pre>
+
+<p>Custom drivers operate on conflicting files. The driver script gets the ancestor (%O), our version (%A), their version (%B), and writes the merged result back to %A.</p>
+
+<h2>11.12 Conditional config (includeIf)</h2>
+
+<p>Different identities for work vs personal projects without manual switching.</p>
+
+<pre><code># In ~/.gitconfig
+[user]
+    name  = Akash Kumar
+    email = personal@email.com
+
+[includeIf "gitdir:~/work/"]
+    path = ~/.gitconfig-work
+
+# In ~/.gitconfig-work
+[user]
+    email = akash@irdeto.com
+[commit]
+    gpgsign = true</code></pre>
+
+<p>Now any repo under <code>~/work/</code> uses the work email and signs commits, while everywhere else uses your personal identity.</p>
+
+<h2>11.13 Performance for large repos</h2>
+
+<pre><code># Modern Git has a "sparse-index" feature for monorepos
+git config core.sparseCheckout true
+git config core.sparseCheckoutCone true
+git config index.sparse true
+
+# Use Git's commit graph for faster log/blame
+git config core.commitGraph true
+git config gc.writeCommitGraph true
+git commit-graph write --reachable
+
+# File system monitor for huge working directories
+git config core.fsmonitor true
+git config core.untrackedCache true
+
+# Periodic maintenance (daemon)
+git maintenance start
+# Schedules background optimization tasks via systemd timers</code></pre>
+
+<p>For repos with >100k commits or >100k files, these settings can make every command 10x faster.</p>
+
+<h2>11.14 Useful aliases worth setting once</h2>
+
+<pre><code>git config --global alias.lg "log --graph --pretty=format:'%C(yellow)%h%Creset -%C(red)%d%Creset %s %C(green)(%cr) %C(blue)&lt;%an&gt;%Creset' --abbrev-commit --all"
+git config --global alias.st "status -sb"
+git config --global alias.co "checkout"
+git config --global alias.sw "switch"
+git config --global alias.br "branch -vv"
+git config --global alias.last "log -1 HEAD --stat"
+git config --global alias.unstage "reset HEAD --"
+git config --global alias.amend "commit --amend --no-edit"
+git config --global alias.aliases "config --get-regexp ^alias\\."
+git config --global alias.cleanup "!git branch --merged main | grep -v '^\\* main$\\|^  main$' | xargs -n 1 -r git branch -d"
+git config --global alias.fpush "push --force-with-lease"
+git config --global alias.uncommit "reset --soft HEAD~1"
+git config --global alias.contributors "shortlog -sn --no-merges"</code></pre>
+
+<div class="external-ref">
+<strong>External reference:</strong> Atlassian's <a href="https://www.atlassian.com/git/tutorials/dotfiles" target="_blank">"How to manage dotfiles with Git"</a> covers a beautiful trick — using a bare repo to version-control your home directory's config files without making your entire home a Git repo. Worth knowing.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> The official <a href="https://git-scm.com/docs/git-worktree" target="_blank">git-worktree(1)</a> documentation has every flag and edge case. Once you start using worktrees daily, you'll want to know about <code>--lock</code>, <code>--track</code>, and <code>repair</code>.
+</div>
+
+<nav class="page-nav"><a href="part-10-open-source.html" class="nav-prev">Part 10: Open Source PR</a><a href="part-12-internals.html" class="nav-next">Part 12: Internals & Plumbing</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-11-advanced";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

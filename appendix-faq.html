@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appendix C: FAQ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Appendix C: FAQ</h1>
+
+<details open>
+<summary>Why two laptops worth of folders for one person?</summary>
+<p>You don't, in real life — your teammate has their own laptop. The two clones simulate that. Once you're done with the curriculum, delete <code>~/git-workshop/</code> and use Git normally with one clone per project.</p>
+</details>
+
+<details>
+<summary>I've been doing <code>git pull</code> all this time. Is it bad?</summary>
+<p>Not strictly bad. On team projects with the global setting <code>pull.rebase true</code> (which Part 0 sets), <code>git pull</code> rebases your local commits cleanly. Without that setting, it merges, creating "merge bubbles." If you're seeing weird "Merge branch 'main' of github.com..." commits in your history, that's why — set <code>pull.rebase true</code>.</p>
+</details>
+
+<details>
+<summary>What's the difference between <code>git fetch</code> and <code>git pull</code>?</summary>
+<p><code>git fetch</code> downloads commits from the remote and updates your remote-tracking refs (<code>origin/main</code>). It does NOT touch your local branches or working dir. Always safe.</p>
+<p><code>git pull</code> = <code>git fetch</code> + <code>git merge</code> (or <code>git rebase</code> if configured). It modifies your current branch.</p>
+<p>Habit worth forming: <code>git fetch</code>, then <code>git log HEAD..origin/main</code> to see what's coming, then <code>git merge</code> or <code>git rebase</code> deliberately.</p>
+</details>
+
+<details>
+<summary>Should I use <code>checkout</code> or <code>switch</code>?</summary>
+<p>Use <code>switch</code> for changing branches and <code>restore</code> for restoring files. <code>checkout</code> still works (and lots of old documentation uses it), but it does too many unrelated things and confuses people. The modern verbs were added in 2019 specifically to fix this.</p>
+</details>
+
+<details>
+<summary>Rebase or merge?</summary>
+<p>Default to rebase for keeping your feature branch up to date with main (cleaner history). Default to merge for combining feature into main on a team that wants visible feature boundaries. Default to squash-merge for individual feature PRs on most modern teams.</p>
+<p>The one absolute: don't rebase a branch others have already pulled. Anything else is contextual.</p>
+</details>
+
+<details>
+<summary>What's a fast-forward merge?</summary>
+<p>If your branch hasn't moved since you branched off another branch, "merging" the other branch into yours just slides your branch pointer forward — no merge commit needed. Fast-forward. Some teams disable it (<code>--no-ff</code>) to always create a merge commit, preserving the visible "this was a feature branch" boundary.</p>
+</details>
+
+<details>
+<summary>What's HEAD?</summary>
+<p>"Where am I right now?" Usually points to a branch (<code>HEAD → main → commit-hash</code>). When it points directly to a commit instead of a branch, you're in "detached HEAD" — fine for inspecting, dangerous for committing (the commits become orphaned if you switch branches without saving them).</p>
+</details>
+
+<details>
+<summary>What's <code>origin</code>?</summary>
+<p>The default name for the remote you cloned from. Just a label. You can rename it (<code>git remote rename origin upstream</code>) or have multiple remotes. Nothing magical.</p>
+</details>
+
+<details>
+<summary>Should I use Git GUIs?</summary>
+<p>Use the CLI for actual operations — you'll understand what's happening. Use a GUI for exploring history visually. Two best add-ons:</p>
+<ul>
+<li><strong>lazygit</strong> — TUI, fast, lives in terminal: <code>sudo apt install lazygit</code></li>
+<li><strong>GitLens</strong> — VS Code extension; inline blame</li>
+</ul>
+<p>Avoid tools that hide what they do. If a tool says "Sync" without telling you whether it pulled, merged, rebased, or pushed — don't trust it.</p>
+</details>
+
+<details>
+<summary>How do I undo a <code>git push</code>?</summary>
+<p>You don't undo it; you push something that undoes it. Two options:</p>
+<ol>
+<li><strong>Revert</strong>: <code>git revert HASH; git push</code>. Adds a new commit that undoes the change. Always safe.</li>
+<li><strong>Reset + force-push</strong>: <code>git reset --hard HASH; git push --force-with-lease</code>. Rewrites history. Only safe on a branch you control.</li>
+</ol>
+<p>For shared branches, always pick option 1.</p>
+</details>
+
+<details>
+<summary>Why does Git keep asking for my password?</summary>
+<p>You're using HTTPS. Switch to SSH:</p>
+<pre><code>git remote set-url origin git@github.com:user/repo.git</code></pre>
+<p>Then ensure your SSH key is added to ssh-agent and uploaded to GitHub. Or for HTTPS, use a credential helper:</p>
+<pre><code>git config --global credential.helper store        # plaintext (laptop only)
+git config --global credential.helper "cache --timeout=86400"  # 1-day in-memory</code></pre>
+</details>
+
+<details>
+<summary>What's <code>.gitignore</code> vs <code>.gitattributes</code> vs <code>.git/info/exclude</code>?</summary>
+<ul>
+<li><code>.gitignore</code> — patterns Git should ignore. Committed; team-shared.</li>
+<li><code>.gitattributes</code> — per-file rules (line endings, merge strategies, LFS). Committed.</li>
+<li><code>.git/info/exclude</code> — local-only ignore, never committed. For your personal noise.</li>
+</ul>
+</details>
+
+<details>
+<summary>How do I know if my branch is up to date with main?</summary>
+<pre><code>git fetch
+git log main..HEAD --oneline    # commits on yours not on main
+git log HEAD..main --oneline    # commits on main not on yours
+
+# If both lists empty: identical
+# If only first non-empty: you're ahead, need to push
+# If only second non-empty: you're behind, need to rebase/merge
+# If both non-empty: divergent, need to rebase/merge</code></pre>
+</details>
+
+<details>
+<summary>What's a "detached HEAD" warning and should I worry?</summary>
+<p>Means you've checked out a specific commit, not a branch. Looking at history is fine. Making commits in detached HEAD is risky — if you switch branches without creating a branch from your detached commits, they become orphaned (recoverable via reflog for ~30 days, then gone forever).</p>
+<p>Fix: <code>git switch -c new-branch-name</code> at the moment you realize you've made commits there.</p>
+</details>
+
+<details>
+<summary>What's <code>--force-with-lease</code> vs <code>--force</code>?</summary>
+<p><code>--force</code> overwrites the remote unconditionally. If a teammate pushed in the last 5 minutes, their commits get nuked.</p>
+<p><code>--force-with-lease</code> overwrites the remote only if it's at the commit you last fetched. If anything has changed since (e.g., a teammate pushed), it aborts. Safety net for the common "I'm rebasing my own branch" case.</p>
+<p>Always use <code>--force-with-lease</code>. There's almost no situation where plain <code>--force</code> is the right answer.</p>
+</details>
+
+<details>
+<summary>Why did my <code>git pull</code> create a weird merge commit?</summary>
+<p>Because it merged instead of rebasing. Set <code>git config --global pull.rebase true</code> and pulls will rebase by default. To clean up the merge commit you got: <code>git reset --hard HEAD~1</code> if it was your most recent commit, then <code>git pull --rebase</code>.</p>
+</details>
+
+<details>
+<summary>Can I delete a commit completely?</summary>
+<p>Yes, with caveats:</p>
+<ul>
+<li>If it's only local: <code>git reset --hard &lt;previous-commit&gt;</code>. Done.</li>
+<li>If it's pushed and only you use the branch: <code>git reset --hard</code> + <code>git push --force-with-lease</code>.</li>
+<li>If it's on a shared branch: you can't truly delete it. Revert it instead with <code>git revert</code>.</li>
+<li>If it's anywhere on a public remote with a secret: see Lab 7H. Rotate the secret. The cat is out of the bag.</li>
+</ul>
+</details>
+
+<details>
+<summary>What does <code>HEAD~1</code> vs <code>HEAD^</code> mean?</summary>
+<p>Both mean "first parent of HEAD" (one commit back). They're equivalent for normal commits.</p>
+<p>The difference matters at merge commits, which have multiple parents:</p>
+<ul>
+<li><code>HEAD^</code> = <code>HEAD^1</code> = first parent of HEAD</li>
+<li><code>HEAD^2</code> = second parent of HEAD (only valid for merge commits)</li>
+<li><code>HEAD~2</code> = first parent's first parent (two commits back along the first-parent chain)</li>
+</ul>
+<p>For everyday use: <code>HEAD~N</code> means "N commits back."</p>
+</details>
+
+<details>
+<summary>How do I rename a branch?</summary>
+<pre><code># Current branch
+git branch -m new-name
+
+# Different branch
+git branch -m old-name new-name
+
+# If already pushed:
+git push origin -u new-name
+git push origin --delete old-name</code></pre>
+</details>
+
+<details>
+<summary>How do I prune branches that are merged?</summary>
+<pre><code># See what's safe to delete
+git branch --merged main
+
+# Delete local branches that are fully merged into main
+git branch --merged main | grep -v '^\* main$\|^  main$' | xargs git branch -d
+
+# Set this as an alias:
+git config --global alias.cleanup "!git branch --merged main | grep -v '^\* main$\|^  main$' | xargs -n 1 -r git branch -d"
+git cleanup</code></pre>
+</details>
+
+<details>
+<summary>How do I see what someone changed today?</summary>
+<pre><code>git log --author="Priya" --since=midnight --oneline
+git log --author="Priya" -p --since=midnight    # with diffs
+git log --author="Priya" --name-only --pretty=format:"%h %s" --since=midnight</code></pre>
+</details>
+
+<details>
+<summary>How do I find a commit if I only remember a few words from the message?</summary>
+<pre><code>git log --grep="words" --all --oneline</code></pre>
+</details>
+
+<details>
+<summary>How do I find a commit that touched a specific function?</summary>
+<pre><code># Function name in the diff
+git log -S"function_name" --oneline
+
+# Or: history of the function specifically
+git log -L :function_name:src/file.py</code></pre>
+</details>
+
+<details>
+<summary>How do I see what files I've changed but not committed?</summary>
+<pre><code>git status -sb
+# Or just files
+git diff --name-only HEAD</code></pre>
+</details>
+
+<details>
+<summary>How do I un-stage a file?</summary>
+<pre><code>git restore --staged file.py
+# Older syntax (still works):
+git reset HEAD file.py</code></pre>
+</details>
+
+<details>
+<summary>How do I discard all my uncommitted changes?</summary>
+<pre><code># Discard tracked changes
+git restore .
+
+# Also remove untracked files
+git clean -fd
+
+# Or both at once (DANGEROUS, no confirmation)
+git restore . &amp;&amp; git clean -fd
+
+# Always do dry-run first for clean
+git clean -fdn</code></pre>
+</details>
+
+<details>
+<summary>How do I update my fork from upstream?</summary>
+<pre><code># One-time: add upstream remote
+git remote add upstream git@github.com:original/repo.git
+
+# Each sync:
+git fetch upstream
+git switch main
+git rebase upstream/main          # or merge if you prefer
+git push origin main              # update your fork on GitHub</code></pre>
+</details>
+
+<details>
+<summary>Can I use Git without GitHub?</summary>
+<p>Yes. Git is a local tool — GitHub is a hosting service. Alternatives: GitLab, Bitbucket, Codeberg, your own server (Gitea, Forgejo), or no remote at all (Git works fine for solo work with no remote).</p>
+</details>
+
+<details>
+<summary>Should I delete <code>~/git-workshop/</code> when I'm done?</summary>
+<p>Not yet. Keep it for at least a month. Whenever you encounter a new Git situation at work, recreate it in the workshop first. Once you've done that for ~30 days, you'll trust your own commands enough to do everything in your real repos.</p>
+</details>
+
+<details>
+<summary>How do I set up Git on a new machine?</summary>
+<pre><code># 1. Install Git
+sudo apt install git    # Ubuntu/Debian
+brew install git        # Mac
+# Windows: download from git-scm.com
+
+# 2. Identity
+git config --global user.name "Your Name"
+git config --global user.email "you@x.com"
+
+# 3. Sensible defaults
+git config --global init.defaultBranch main
+git config --global pull.rebase true
+git config --global push.default current
+git config --global fetch.prune true
+git config --global rerere.enabled true
+git config --global rebase.autoStash true
+git config --global rebase.autoSquash true
+git config --global core.editor "nano"
+
+# 4. SSH key for GitHub
+ssh-keygen -t ed25519 -C "your-email@domain.com"
+cat ~/.ssh/id_ed25519.pub
+# Paste into GitHub → Settings → SSH and GPG keys</code></pre>
+</details>
+
+<details>
+<summary>What's the best way to keep learning Git?</summary>
+<p>Three habits:</p>
+<ol>
+<li>Whenever you face a Git situation at work that you don't immediately know how to handle, do it in <code>~/git-workshop/</code> first. The cost of a mistake there is zero.</li>
+<li>Read one section of Pro Git per week for ~3 months. By the end you'll have read it cover to cover without it being a slog.</li>
+<li>Subscribe to <a href="https://git.github.io/rev_news/" target="_blank">Git Rev News</a> to stay current with new features.</li>
+</ol>
+<p>The fear of Git evaporates after you've recovered from a few "disasters" deliberately. Practice that.</p>
+</details>
+
+<details>
+<summary>What if I'm completely stuck on something not covered here?</summary>
+<p>In order:</p>
+<ol>
+<li>Re-read the relevant section. Half the time the answer was there.</li>
+<li>Check <a href="https://ohshitgit.com/" target="_blank">ohshitgit.com</a> for common disaster recovery.</li>
+<li>Check the <a href="https://stackoverflow.com/questions/tagged/git" target="_blank">git tag on Stack Overflow</a>. The answer almost certainly exists.</li>
+<li>Read the relevant <code>man git-X</code> page. Dense but authoritative.</li>
+<li>Ask in the Git mailing list (<a href="mailto:git@vger.kernel.org">git@vger.kernel.org</a>) — surprisingly responsive for genuinely interesting questions.</li>
+</ol>
+</details>
+
+<nav class="page-nav"><a href="appendix-resources.html" class="nav-prev">Appendix B: External References</a><span class="placeholder">.</span></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "appendix-faq";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

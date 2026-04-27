@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 5: Merge Conflicts</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 5: Merge Conflicts</h1>
+
+<p>You will conflict with teammates. Often. Not because you're bad at Git — because two people changed the same lines. This Part is about not panicking when it happens.</p>
+
+<h2>5.1 Anatomy of a conflict</h2>
+
+<p>When Git can't auto-merge two changes to the same lines, it inserts conflict markers in your file:</p>
+
+<pre><code>def calculate_total(items):
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+    return sum(i.price * 1.18 for i in items)  # GST
+=======
+    return sum(i.price * 1.20 for i in items)  # VAT
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/eu-taxes</code></pre>
+
+<p>Above <code>=======</code> is "ours" (the branch you're currently on). Below is "theirs" (the incoming branch). Edit the file to whatever the correct merged result is, delete the markers, save, and:</p>
+
+<pre><code>git add the-conflicted-file.py
+git status                  # confirm "all conflicts resolved"
+git commit                  # finishes the merge
+# (or git rebase --continue if you were rebasing)</code></pre>
+
+<h2>5.2 Cause a conflict on purpose</h2>
+
+<div class="lab">
+<h4>Lab 5A — Both edit the same line during rebase</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch main
+git pull   # make sure you're up to date
+
+git switch -c feature/akash-tweak
+
+# Edit src/main.py — change the existing ESCALATION_THRESHOLD line
+sed -i 's/ESCALATION_THRESHOLD = 0.85/ESCALATION_THRESHOLD = 0.90  # Tightened by Akash/' src/main.py
+
+git add src/main.py
+git commit -m "Tighten escalation threshold to 0.90"
+git push -u origin feature/akash-tweak</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — at the same time, before pulling:</p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git switch main
+git pull
+git switch -c feature/priya-tweak
+
+# Priya edits the SAME line, differently
+sed -i 's/ESCALATION_THRESHOLD = 0.85/ESCALATION_THRESHOLD = 0.75  # Loosened by Priya/' src/main.py
+
+git add src/main.py
+git commit -m "Loosen escalation threshold to 0.75"
+git push -u origin feature/priya-tweak</code></pre>
+
+<p>Akash's PR gets merged first.</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git merge feature/akash-tweak
+git push
+git branch -d feature/akash-tweak
+git push origin --delete feature/akash-tweak</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — tries to update her branch with main, hits the conflict:</p>
+<pre><code>git switch feature/priya-tweak
+git fetch origin
+git rebase origin/main</code></pre>
+
+<p>Output:</p>
+<pre><code>Auto-merging src/main.py
+CONFLICT (content): Merge conflict in src/main.py
+error: could not apply &lt;hash&gt;... Loosen escalation threshold to 0.75
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add &lt;paths&gt;" or "git rm &lt;paths&gt;", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".</code></pre>
+
+<p>Look at the file:</p>
+<pre><code>cat src/main.py</code></pre>
+
+<p>Output (around the conflicted line):</p>
+<pre><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+ESCALATION_THRESHOLD = 0.90  # Tightened by Akash
+=======
+ESCALATION_THRESHOLD = 0.75  # Loosened by Priya
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; &lt;hash&gt; (Loosen escalation threshold to 0.75)</code></pre>
+
+<p>Decide. Talk to Akash. Suppose you agree the right value is 0.85 (back to the original). Edit the file:</p>
+<pre><code>nano src/main.py</code></pre>
+
+<p>Make this section read:</p>
+<pre><code>ESCALATION_THRESHOLD = 0.85  # Compromise after team discussion</code></pre>
+
+<p>Then:</p>
+<pre><code>git add src/main.py
+git status
+# rebase in progress; onto &lt;hash&gt;
+# all conflicts fixed: run "git rebase --continue"
+
+git rebase --continue
+# Editor opens for the commit message; save and close
+
+git lg
+# Priya's commit is now on top of Akash's commit on main
+
+git push --force-with-lease    # because she rewrote her branch's history
+git switch main
+git merge feature/priya-tweak  # fast-forward now
+git push
+git branch -d feature/priya-tweak
+git push origin --delete feature/priya-tweak</code></pre>
+</div>
+
+<div class="checkpoint">
+<strong>Checkpoint:</strong> You just resolved your first real merge conflict in the rebase workflow most teams use. The pattern: <code>fetch → rebase → resolve files → git add → git rebase --continue → push --force-with-lease</code>. Memorize this.
+</div>
+
+<h2>5.3 Conflict during merge (instead of rebase)</h2>
+
+<div class="lab">
+<h4>Lab 5B — Conflict during git merge</h4>
+
+<p>Same conflict, different command. Setup:</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch -c feature/akash-doc
+echo "## Akash's section" &gt;&gt; README.md
+git add README.md
+git commit -m "Add Akash's README section"
+git push -u origin feature/akash-doc
+
+git switch main
+git merge feature/akash-doc
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> (don't fetch first, to keep the conflict realistic):</p>
+<pre><code>git switch -c feature/priya-doc
+echo "## Priya's section" &gt;&gt; README.md
+git add README.md
+git commit -m "Add Priya's README section"
+
+# Try to merge main into her feature branch
+git fetch origin
+git merge origin/main</code></pre>
+
+<p>Conflict:</p>
+<pre><code>nano README.md</code></pre>
+
+<p>You'll see something like:</p>
+<pre><code># Customer Support Bot
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+## Priya's section
+=======
+## Akash's section
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; origin/main</code></pre>
+
+<p>Keep both — they don't actually conflict semantically:</p>
+<pre><code># Customer Support Bot
+## Akash's section
+## Priya's section</code></pre>
+
+<p>Then:</p>
+<pre><code>git add README.md
+git status
+# all conflicts fixed; ready to commit
+
+git commit              # finishes the merge with the default message
+git lg                  # see the merge commit with two parents</code></pre>
+
+<p>Push and clean up:</p>
+<pre><code>git push -u origin feature/priya-doc
+git switch main
+git merge feature/priya-doc
+git push
+git branch -d feature/priya-doc
+git push origin --delete feature/priya-doc</code></pre>
+</div>
+
+<h2>5.4 Tools that make conflicts easier</h2>
+
+<pre><code># Show all conflicted files
+git status
+
+# See the unresolved markers
+git diff
+
+# See WHY this conflict exists — the commits that touched these lines
+git log --merge -p src/main.py
+
+# Take "ours" wholesale (the side you're on)
+git checkout --ours src/main.py
+
+# Take "theirs" wholesale
+git checkout --theirs src/main.py
+
+# Open a 3-way merge UI (configure with merge.tool first)
+sudo apt install meld
+git config --global merge.tool meld
+git mergetool</code></pre>
+
+<p>Note: <code>--ours</code> and <code>--theirs</code> meaning <em>flips</em> during rebase vs merge. During <strong>merge</strong>: ours=current branch, theirs=incoming. During <strong>rebase</strong>: ours=branch you're rebasing ONTO, theirs=your commits being replayed. Confusing but consistent if you remember "ours" is whatever you're sitting on at the moment.</p>
+
+<h2>5.5 Bail out</h2>
+
+<p>If you're in over your head:</p>
+
+<pre><code>git merge --abort           # cancel an in-progress merge
+git rebase --abort          # cancel an in-progress rebase
+git cherry-pick --abort     # cancel a cherry-pick
+git revert --abort          # cancel a revert
+# All return you to where you were before</code></pre>
+
+<h2>5.6 Three-way conflicts (the hairy ones)</h2>
+
+<div class="lab">
+<h4>Lab 5C — Three conflicts in one file</h4>
+
+<p>This simulates a real production conflict. Reset to a clean main first:</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git pull
+cat &gt; src/handler.py &lt;&lt;'EOF'
+def authenticate(user):
+    return user.is_active
+
+def authorize(user, resource):
+    return user.role == "admin"
+
+def audit_log(action):
+    print(f"AUDIT: {action}")
+EOF
+git add src/handler.py
+git commit -m "Add handler module"
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git pull         # she gets the new file</code></pre>
+
+<p>Now both modify three different functions:</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch -c feature/akash-handler
+nano src/handler.py</code></pre>
+
+<p>Make the file:</p>
+<pre><code>def authenticate(user):
+    if not user:
+        return False
+    return user.is_active
+
+def authorize(user, resource):
+    return user.role == "admin" or resource.public
+
+def audit_log(action):
+    from datetime import datetime
+    print(f"AUDIT: {action} at {datetime.now()}")
+</code></pre>
+
+<pre><code>git add src/handler.py
+git commit -m "Harden handler functions"
+git push -u origin feature/akash-handler
+
+git switch main
+git merge feature/akash-handler
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — her own ideas, didn't fetch first:</p>
+<pre><code>git switch -c feature/priya-handler
+nano src/handler.py</code></pre>
+
+<p>Make the file:</p>
+<pre><code>def authenticate(user):
+    return user.is_active and not user.is_locked
+
+def authorize(user, resource):
+    return user.has_permission(resource)
+
+def audit_log(action):
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"AUDIT: {action}")
+</code></pre>
+
+<pre><code>git add src/handler.py
+git commit -m "Refactor handler with logging"
+
+git fetch origin
+git rebase origin/main</code></pre>
+
+<p>THREE conflicts in one file:</p>
+<pre><code>nano src/handler.py</code></pre>
+
+<p>You'll see three sets of <code>&lt;&lt;&lt;</code>/<code>===</code>/<code>&gt;&gt;&gt;</code> markers, one per function. Resolve each — pick the better version, or combine intelligently. After editing:</p>
+
+<pre><code># Sanity check — search for any leftover markers
+grep -n "&lt;&lt;&lt;&lt;&lt;&lt;&lt;\|=======\|&gt;&gt;&gt;&gt;&gt;&gt;&gt;" src/handler.py
+# Should output nothing
+
+git add src/handler.py
+git rebase --continue
+git push --force-with-lease</code></pre>
+
+<p>That <code>grep</code> is a lifesaver — never trust your eyes alone after a hairy conflict.</p>
+</div>
+
+<h2>5.7 Special conflict types</h2>
+
+<h3>Add/add — both created the same file</h3>
+
+<p>Both branches created a file at the same path. Conflict:</p>
+<pre><code>CONFLICT (add/add): Merge conflict in src/new_file.py</code></pre>
+<p>Resolution: edit the file to merge both contents, or pick one with <code>--ours</code> / <code>--theirs</code>.</p>
+
+<h3>Modify/delete — one modified, one deleted</h3>
+
+<pre><code>CONFLICT (modify/delete): src/old.py deleted in HEAD and modified in feature.
+Version feature of src/old.py left in tree.</code></pre>
+
+<p>Decide:</p>
+<pre><code># Keep the deletion
+git rm src/old.py
+
+# Keep the modified version
+git add src/old.py</code></pre>
+
+<h3>Rename/rename — both renamed differently</h3>
+
+<pre><code>CONFLICT (rename/rename): src/main.py renamed to src/triage.py in HEAD,
+                          and to src/handler.py in feature.</code></pre>
+
+<p>Resolution: pick which name wins. <code>git rm</code> the unwanted one and <code>git add</code> the kept one. Detailed lab in Part 7.</p>
+
+<h3>Binary file conflict</h3>
+
+<p>Binary files (images, PDFs, model weights) can't be merged automatically — there are no "lines." You must pick one version with <code>--ours</code> or <code>--theirs</code>. Detailed lab in Part 7.</p>
+
+<h2>5.8 Reuse conflict resolutions: rerere</h2>
+
+<p>If you keep solving the same conflict over and over (common with long-lived branches), enable rerere:</p>
+
+<pre><code>git config --global rerere.enabled true   # already set in Part 0</code></pre>
+
+<p>Now when you resolve a conflict, Git records the resolution. Next time the same conflict appears, Git auto-resolves it. You'll see "Resolved 'file.py' using previous resolution."</p>
+
+<div class="lab">
+<h4>Lab 5D — Test rerere</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Set up a recurring conflict
+git switch -c feature/rerere-test
+echo "version A" &gt; rerere.txt
+git add rerere.txt
+git commit -m "Add rerere version A"
+
+git switch main
+echo "version B" &gt; rerere.txt
+git add rerere.txt
+git commit -m "Add rerere version B"
+
+# Try to merge — first time conflict
+git merge feature/rerere-test
+# CONFLICT
+
+# Resolve
+echo "version A and B combined" &gt; rerere.txt
+git add rerere.txt
+git commit
+# Output mentions "Recorded resolution for 'rerere.txt'"
+
+# Reset and re-cause the same conflict
+git reset --hard HEAD~1
+git merge feature/rerere-test
+# Auto-resolves using the recorded resolution!
+# Output: "Resolved 'rerere.txt' using previous resolution."
+
+# Verify
+cat rerere.txt
+# version A and B combined
+
+git add rerere.txt
+git commit
+git branch -D feature/rerere-test</code></pre>
+</div>
+
+<h2>5.9 Custom merge drivers (advanced)</h2>
+
+<p>For specific file types you can configure custom merge logic. The two most useful patterns:</p>
+
+<h3>"Always take theirs" for generated files</h3>
+
+<pre><code># In .gitattributes:
+package-lock.json merge=theirs
+poetry.lock        merge=theirs
+
+# In .git/config or ~/.gitconfig:
+[merge "theirs"]
+    name = always take incoming version
+    driver = mv -f %B %A</code></pre>
+
+<p>Now <code>package-lock.json</code> conflicts auto-resolve to the incoming version (you'll re-run lockfile generation anyway).</p>
+
+<h3>"Union merge" for changelogs</h3>
+
+<pre><code># In .gitattributes:
+CHANGELOG.md merge=union</code></pre>
+
+<p>Builtin "union" driver concatenates both sides. Great for changelog files where conflicts are usually "both added an entry."</p>
+
+<div class="external-ref">
+<strong>External reference:</strong> The full list of builtin merge strategies and how to write custom drivers is in the official docs: <a href="https://git-scm.com/docs/gitattributes#_defining_a_custom_merge_driver" target="_blank">gitattributes(5) — custom merge driver</a>.
+</div>
+
+<nav class="page-nav"><a href="part-04-two-person.html" class="nav-prev">Part 4: Two-Person Lab</a><a href="part-06-rewriting.html" class="nav-next">Part 6: Rewriting History</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-05-conflicts";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

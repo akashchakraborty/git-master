@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appendix B: External References</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Appendix B: External References</h1>
+
+<p>Every link here has been hand-picked. When you finish this guide and want to go deeper, these are where to go. Organized by topic and difficulty.</p>
+
+<h2>The essentials (read everyone should read)</h2>
+
+<h3>Pro Git book — free, official, comprehensive</h3>
+<p><a href="https://git-scm.com/book/en/v2" target="_blank">git-scm.com/book/en/v2</a></p>
+<p>The official Git book by Scott Chacon and Ben Straub. Free online, also available as a paperback. Chapters 1–3 are essential daily-use; chapters 5–7 cover collaboration; chapter 10 covers internals. Skip chapter 4 (server setup) unless you're hosting your own Git server.</p>
+
+<h3>"Oh Sh*t, Git!?!"</h3>
+<p><a href="https://ohshitgit.com/" target="_blank">ohshitgit.com</a></p>
+<p>Katie Sylor-Miller's panic guide. Each common "I broke Git" scenario in plain English with the exact commands. Bookmark it and open it when you panic.</p>
+
+<h3>"Git from the Inside Out"</h3>
+<p><a href="https://maryrosecook.com/blog/post/git-from-the-inside-out" target="_blank">maryrosecook.com — Git from the Inside Out</a></p>
+<p>Mary Rose Cook's deep walk through Git's data model with hand-drawn diagrams. The single best explanation of how Git works internally. ~45 minutes well spent.</p>
+
+<h2>Daily-use deep dives</h2>
+
+<h3>Atlassian Git tutorials</h3>
+<p><a href="https://www.atlassian.com/git/tutorials" target="_blank">atlassian.com/git/tutorials</a></p>
+<p>Probably the best free tutorials for specific Git operations, with clear illustrations. Especially good:</p>
+<ul>
+<li><a href="https://www.atlassian.com/git/tutorials/merging-vs-rebasing" target="_blank">Merging vs Rebasing</a> — the clearest visual explanation</li>
+<li><a href="https://www.atlassian.com/git/tutorials/comparing-workflows" target="_blank">Comparing Workflows</a> — centralized, feature branch, GitFlow, forking</li>
+<li><a href="https://www.atlassian.com/git/tutorials/dotfiles" target="_blank">Dotfiles with a bare Git repo</a></li>
+<li><a href="https://www.atlassian.com/git/tutorials/inspecting-a-repository" target="_blank">Inspecting a repository</a></li>
+</ul>
+
+<h3>"How to Write a Git Commit Message" — Chris Beams</h3>
+<p><a href="https://chris.beams.io/posts/git-commit/" target="_blank">chris.beams.io/posts/git-commit/</a></p>
+<p>The definitive style guide for commit messages. Many projects link directly to this in CONTRIBUTING.md.</p>
+
+<h3>"A Note About Git Commit Messages" — Tim Pope</h3>
+<p><a href="https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html" target="_blank">tbaggery.com — A Note About Git Commit Messages</a></p>
+<p>The original (2008). Beams' post is more polished, but Pope's brevity is excellent.</p>
+
+<h3>Conventional Commits</h3>
+<p><a href="https://www.conventionalcommits.org/" target="_blank">conventionalcommits.org</a></p>
+<p>A structured commit message format that enables automated changelog and release tooling. Used by many JS, Rust, and Python projects.</p>
+
+<h2>Workflows &amp; collaboration</h2>
+
+<h3>"A successful Git branching model" — Vincent Driessen (GitFlow)</h3>
+<p><a href="https://nvie.com/posts/a-successful-git-branching-model/" target="_blank">nvie.com — successful branching model</a></p>
+<p>The canonical GitFlow article (2010). Read it for context, but note Driessen's <a href="https://nvie.com/posts/a-successful-git-branching-model/#note-of-reflection-march-5-2020" target="_blank">2020 note</a> walking back the recommendation for most teams.</p>
+
+<h3>GitHub Flow</h3>
+<p><a href="https://guides.github.com/introduction/flow/" target="_blank">guides.github.com — GitHub Flow</a></p>
+<p>Simple, modern alternative to GitFlow. What most web teams actually do.</p>
+
+<h3>Trunk-Based Development</h3>
+<p><a href="https://trunkbaseddevelopment.com/" target="_blank">trunkbaseddevelopment.com</a></p>
+<p>Comprehensive site arguing (correctly, for most teams) that long-lived branches are an anti-pattern. Covers feature flags, short-lived branches, release strategies.</p>
+
+<h3>"Open Source Guides" — GitHub</h3>
+<p><a href="https://opensource.guide/" target="_blank">opensource.guide</a></p>
+<p>Genuinely good guides for both contributors and maintainers. The <a href="https://opensource.guide/how-to-contribute/" target="_blank">"How to Contribute"</a> guide is required reading before your first OSS PR.</p>
+
+<h2>Internals &amp; advanced</h2>
+
+<h3>Pro Git: Git Internals chapter</h3>
+<p><a href="https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain" target="_blank">git-scm.com — Git Internals</a></p>
+<p>Plumbing vs porcelain, object database, refs, packfiles. Read after Part 12 of this guide.</p>
+
+<h3>"A Hacker's Guide to Git" — Aditya Mukerjee</h3>
+<p><a href="https://wildlyinaccurate.com/a-hackers-guide-to-git/" target="_blank">wildlyinaccurate.com — Hacker's Guide to Git</a></p>
+<p>Long-form internals walkthrough with a focus on what plumbing commands enable for tooling.</p>
+
+<h3>"Building Git" — James Coglan (book)</h3>
+<p><a href="https://shop.jcoglan.com/building-git/" target="_blank">shop.jcoglan.com/building-git</a></p>
+<p>~600-page book that walks through implementing Git from scratch in Ruby. Multi-week project. If you really want to internalize Git, this is the deep end.</p>
+
+<h3>"Write yourself a Git" — Thibault Polge</h3>
+<p><a href="https://wyag.thb.lt/" target="_blank">wyag.thb.lt</a></p>
+<p>Free shorter version of the same idea — implement a working Git clone in Python. ~1500 lines of code, weekend project.</p>
+
+<h3>Linus Torvalds Google Tech Talk on Git (2007)</h3>
+<p><a href="https://www.youtube.com/watch?v=4XpnKHJAok8" target="_blank">YouTube — Linus on Git, 2007</a></p>
+<p>Original design philosophy from the creator. Unhinged in places, brilliant throughout. Watch for the design rationale, not the syntax (some has changed since 2007).</p>
+
+<h3>Official Git documentation</h3>
+<p><a href="https://git-scm.com/docs" target="_blank">git-scm.com/docs</a></p>
+<p>Every command's man page. Dense but authoritative.</p>
+
+<h2>Reference, by topic</h2>
+
+<h3>git-filter-repo (modern history rewriting)</h3>
+<p><a href="https://github.com/newren/git-filter-repo" target="_blank">github.com/newren/git-filter-repo</a></p>
+<p>Replacement for the deprecated <code>git filter-branch</code>. Faster, safer, supports more rewriting patterns. The author is on the Git core team.</p>
+
+<h3>BFG Repo-Cleaner</h3>
+<p><a href="https://rtyley.github.io/bfg-repo-cleaner/" target="_blank">rtyley.github.io/bfg-repo-cleaner</a></p>
+<p>Even simpler tool for the common case "remove this file from all history." Java-based.</p>
+
+<h3>pre-commit framework</h3>
+<p><a href="https://pre-commit.com/" target="_blank">pre-commit.com</a></p>
+<p>Industry-standard hook manager. <a href="https://pre-commit.com/hooks.html" target="_blank">Hook directory</a> has thousands of pre-built hooks.</p>
+
+<h3>git-lfs</h3>
+<p><a href="https://git-lfs.com/" target="_blank">git-lfs.com</a></p>
+<p>Large File Storage. Note: GitHub's free LFS quota is small. For ML weights, prefer <a href="https://huggingface.co/" target="_blank">Hugging Face Hub</a> or <a href="https://dvc.org/" target="_blank">DVC</a>.</p>
+
+<h3>git-blame-ignore-revs</h3>
+<p><a href="https://github.blog/2022-03-24-highlights-from-git-2-35/" target="_blank">github.blog — Git 2.35 highlights</a></p>
+<p>Configure blame to ignore reformatting commits. GitHub respects this file too. Brilliant feature.</p>
+
+<h2>Books worth buying</h2>
+
+<h3>Pro Git (Scott Chacon, Ben Straub)</h3>
+<p>The free online version is the same content. Buying the paperback is a way to support the authors. <a href="https://www.amazon.com/Pro-Git-Scott-Chacon/dp/1484200772" target="_blank">Amazon link</a>.</p>
+
+<h3>"Git Pocket Guide" (Richard Silverman)</h3>
+<p>Compact O'Reilly reference. Useful for the desk drawer.</p>
+
+<h3>"Git for Teams" (Emma Jane Hogbin Westby)</h3>
+<p>Focused on team workflows — branching strategies, code review, release management. Less internals, more "how do we collaborate."</p>
+
+<h2>Tools that make Git better</h2>
+
+<h3>lazygit (TUI)</h3>
+<p><a href="https://github.com/jesseduffield/lazygit" target="_blank">github.com/jesseduffield/lazygit</a></p>
+<p>Terminal UI for Git. Fast, keyboard-driven. Lets you see the full state of your repo at a glance.</p>
+
+<h3>GitLens (VS Code extension)</h3>
+<p><a href="https://gitlens.amod.io/" target="_blank">gitlens.amod.io</a></p>
+<p>Inline blame, file history, and tons of other annotations directly in VS Code.</p>
+
+<h3>delta — better diff presentation</h3>
+<p><a href="https://github.com/dandavison/delta" target="_blank">github.com/dandavison/delta</a></p>
+<p>Replaces Git's default pager with syntax-highlighted, side-by-side diffs.</p>
+
+<h3>difftastic — syntactic diff</h3>
+<p><a href="https://github.com/Wilfred/difftastic" target="_blank">github.com/Wilfred/difftastic</a></p>
+<p>Diff tool that understands code structure. Shows actual semantic changes, ignoring noise like reformatting.</p>
+
+<h3>tig — text-mode interface for Git</h3>
+<p><a href="https://jonas.github.io/tig/" target="_blank">jonas.github.io/tig</a></p>
+<p>Older alternative to lazygit. Still excellent for browsing history.</p>
+
+<h3>git-absorb</h3>
+<p><a href="https://github.com/tummychow/git-absorb" target="_blank">github.com/tummychow/git-absorb</a></p>
+<p>Automatically figures out which previous commit each of your unstaged changes belongs to and creates fixup commits. Magical for review-comment workflows.</p>
+
+<h3>commitizen</h3>
+<p><a href="https://commitizen-tools.github.io/commitizen/" target="_blank">commitizen-tools.github.io/commitizen</a></p>
+<p>Interactive commit message wizard that enforces a chosen format (e.g., Conventional Commits). Useful for projects that require strict commit-message rules.</p>
+
+<h2>Hosting &amp; platforms</h2>
+
+<h3>GitHub</h3>
+<p><a href="https://github.com" target="_blank">github.com</a></p>
+<p>Most common Git host. Free for public and private repos. Has GitHub Actions (CI), Issues, Projects, Packages.</p>
+
+<h3>GitLab</h3>
+<p><a href="https://gitlab.com" target="_blank">gitlab.com</a></p>
+<p>Self-hostable alternative to GitHub. Free Community Edition. Many enterprises use this on-prem.</p>
+
+<h3>Codeberg</h3>
+<p><a href="https://codeberg.org" target="_blank">codeberg.org</a></p>
+<p>Non-profit, EU-based, free Git hosting. Powered by Forgejo (a Gitea fork). Privacy-respecting alternative.</p>
+
+<h3>Gitea</h3>
+<p><a href="https://gitea.com" target="_blank">gitea.com</a></p>
+<p>Lightweight self-hostable Git service. Runs on a Raspberry Pi.</p>
+
+<h2>Newsletters &amp; ongoing learning</h2>
+
+<h3>Git Rev News</h3>
+<p><a href="https://git.github.io/rev_news/" target="_blank">git.github.io/rev_news</a></p>
+<p>Monthly newsletter about Git development itself. Useful if you want to track new features.</p>
+
+<h3>GitHub Blog — Engineering category</h3>
+<p><a href="https://github.blog/engineering/" target="_blank">github.blog/engineering</a></p>
+<p>Highlights for each Git release, plus deep dives on GitHub-internal Git work (sparse-index, performance optimizations, etc.).</p>
+
+<h2>For interview prep</h2>
+
+<h3>"What's the difference between..." questions</h3>
+<p>Common interview probes:</p>
+<ul>
+<li><code>git fetch</code> vs <code>git pull</code></li>
+<li><code>git merge</code> vs <code>git rebase</code></li>
+<li><code>git reset</code> vs <code>git revert</code></li>
+<li><code>git reset --soft</code> vs <code>--mixed</code> vs <code>--hard</code></li>
+<li>Detached HEAD: what is it, how do you get out</li>
+<li><code>git push --force</code> vs <code>--force-with-lease</code></li>
+<li>Fast-forward vs three-way merge</li>
+<li>What is the index/staging area</li>
+<li>Squash merge vs rebase merge — when to use which</li>
+</ul>
+
+<h3>"Walk me through what happens when..."</h3>
+<ul>
+<li>...I run <code>git commit</code> (Part 12 lab covers exactly this)</li>
+<li>...I run <code>git push</code> (object enumeration, packfile creation, ref update)</li>
+<li>...two people push at the same time (last-writer race, fast-forward checks)</li>
+<li>...I run <code>git rebase</code> (commit replay one-by-one, conflict detection, ref update)</li>
+</ul>
+
+<h3>"How would you recover from..."</h3>
+<ul>
+<li>An accidental <code>git reset --hard</code></li>
+<li>A bad <code>git push --force</code></li>
+<li>A secret committed to history</li>
+<li>A repo where <code>main</code> is broken and several teammates have already pulled</li>
+<li>Lost work after a botched rebase</li>
+</ul>
+
+<p>If you've done the labs in this guide, you can answer all of these from experience, not memorization. That's what separates expert from beginner — actually having recovered from the disaster you're describing.</p>
+
+<nav class="page-nav"><a href="appendix-cheatsheet.html" class="nav-prev">Appendix A: Cheatsheet</a><a href="appendix-faq.html" class="nav-next">Appendix C: FAQ</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "appendix-resources";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

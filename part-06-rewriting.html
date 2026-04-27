@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 6: Rewriting History</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 6: Rewriting History</h1>
+
+<p>Powerful and dangerous. The rule: <strong>rewrite history that's only on your machine. Don't rewrite history that other people have pulled.</strong></p>
+
+<h2>6.1 git commit --amend</h2>
+
+<div class="lab">
+<h4>Lab 6A — Forgot a file</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch main
+git pull
+echo 'def health_check(): return "ok"' &gt;&gt; src/main.py
+git add src/main.py
+git commit -m "Add health check"
+
+# You realize you forgot to update the docs
+echo "## Health Check Endpoint" &gt;&gt; docs/architecture.md
+git add docs/architecture.md
+
+# Add to the previous commit
+git commit --amend --no-edit
+# Old commit replaced with a new one (different hash) that has both files
+
+git lg
+# Still one new commit, but it has both files now
+git show HEAD --stat
+# Shows: src/main.py, docs/architecture.md</code></pre>
+
+<p>Want to change just the message?</p>
+<pre><code>git commit --amend         # opens editor with previous message
+# Edit and save</code></pre>
+
+<p>If you'd already pushed the original commit, amending creates a divergence with the remote:</p>
+<pre><code>git push
+# Will be rejected with non-fast-forward
+# Only force-push if no one else has pulled the original
+
+git push --force-with-lease   # safer than --force</code></pre>
+</div>
+
+<h2>6.2 git reset — three modes</h2>
+
+<table>
+<tr><th>Mode</th><th>Moves HEAD</th><th>Touches index</th><th>Touches working dir</th><th>Use for</th></tr>
+<tr><td><code>--soft</code></td><td>Yes</td><td>No</td><td>No</td><td>Undo commit, keep everything staged</td></tr>
+<tr><td><code>--mixed</code> (default)</td><td>Yes</td><td>Yes</td><td>No</td><td>Undo commit, unstage changes</td></tr>
+<tr><td><code>--hard</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>NUKE: throw everything away</td></tr>
+</table>
+
+<div class="lab">
+<h4>Lab 6B — Compare reset modes</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Make a commit you'll undo
+echo "scratch" &gt; scratch.txt
+git add scratch.txt
+git commit -m "Scratch commit"
+
+# --soft: undo commit, keep staged
+git reset --soft HEAD~1
+git status
+# scratch.txt: new file, staged ("Changes to be committed")
+
+# Re-commit
+git commit -m "Scratch commit attempt 2"
+
+# --mixed (default): undo commit, unstage
+git reset HEAD~1
+git status
+# scratch.txt: untracked
+
+# Re-add and commit
+git add scratch.txt
+git commit -m "Scratch commit attempt 3"
+
+# --hard: NUKE
+git reset --hard HEAD~1
+ls scratch.txt 2&gt;/dev/null || echo "gone"
+# gone — file deleted, commit gone (recoverable via reflog)</code></pre>
+</div>
+
+<div class="callout-bad">
+<strong><code>git reset --hard</code> is the only command in this section that destroys uncommitted work.</strong> If you ran it accidentally — see Part 9.
+</div>
+
+<h2>6.3 Interactive rebase — the power tool</h2>
+
+<p>This is what real Git users live in. You can:</p>
+<ul>
+<li>Reorder commits</li>
+<li>Squash multiple commits into one</li>
+<li>Edit commit messages</li>
+<li>Drop commits entirely</li>
+<li>Split one commit into several</li>
+<li>Re-author commits</li>
+</ul>
+
+<div class="lab">
+<h4>Lab 6C — Clean up a messy branch with interactive rebase</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch -c feature/cleanup-demo
+
+# Make 5 deliberately messy commits
+echo "feature 1" &gt; feature1.txt
+git add feature1.txt
+git commit -m "wip 1"
+
+echo "feature 2" &gt; feature2.txt
+git add feature2.txt
+git commit -m "wip 2"
+
+echo "fix typo" &gt;&gt; feature1.txt
+git add feature1.txt
+git commit -m "typo"
+
+echo "feature 3" &gt; feature3.txt
+git add feature3.txt
+git commit -m "wip 3"
+
+echo "more fix" &gt;&gt; feature2.txt
+git add feature2.txt
+git commit -m "more fixes"
+
+git lg
+# 5 commits, ugly messages
+
+# Run interactive rebase for the last 5
+git rebase -i HEAD~5</code></pre>
+
+<p>Editor opens with:</p>
+<pre><code>pick &lt;hash&gt; wip 1
+pick &lt;hash&gt; wip 2
+pick &lt;hash&gt; typo
+pick &lt;hash&gt; wip 3
+pick &lt;hash&gt; more fixes
+
+# Commands:
+# p, pick   = use commit
+# r, reword = use commit, edit message
+# e, edit   = use commit, but stop for amending
+# s, squash = use commit, meld into previous (combines messages)
+# f, fixup  = like squash but discard this commit's message
+# d, drop   = remove commit</code></pre>
+
+<p>Edit it to (note: I'm reordering to combine "typo" with feature1, "more fixes" with feature2):</p>
+<pre><code>reword &lt;hash&gt; wip 1
+fixup &lt;hash&gt; typo
+reword &lt;hash&gt; wip 2
+fixup &lt;hash&gt; more fixes
+reword &lt;hash&gt; wip 3</code></pre>
+
+<p>Save and close. Git replays the commits. When it hits each <code>reword</code>, it stops and asks for the new message:</p>
+<ul>
+<li>"wip 1" → <code>Add feature 1 module</code></li>
+<li>"wip 2" → <code>Add feature 2 module</code></li>
+<li>"wip 3" → <code>Add feature 3 module</code></li>
+</ul>
+
+<p>After all are done:</p>
+<pre><code>git lg
+# 3 clean commits with proper messages</code></pre>
+
+<p>This is the workflow for cleaning up a feature branch before opening a PR.</p>
+</div>
+
+<h2>6.4 Splitting a commit</h2>
+
+<div class="lab">
+<h4>Lab 6D — Split one commit into two</h4>
+
+<p>You committed two unrelated changes together. Split them:</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Make a commit with two unrelated changes
+echo "feature A" &gt; a.txt
+echo "feature B" &gt; b.txt
+git add a.txt b.txt
+git commit -m "Add features A and B (should have been two)"
+
+# Start interactive rebase, mark this commit as 'edit'
+git rebase -i HEAD~1
+# In the editor, change "pick" to "edit", save</code></pre>
+
+<p>Git stops at the commit. Now reset to undo it but keep the changes:</p>
+<pre><code>git reset HEAD^
+# This undoes the commit; both a.txt and b.txt are unstaged
+
+# Stage and commit them separately
+git add a.txt
+git commit -m "Add feature A"
+git add b.txt
+git commit -m "Add feature B"
+
+git rebase --continue
+git lg
+# Two commits where there was one</code></pre>
+</div>
+
+<h2>6.5 Rebase a branch onto another branch</h2>
+
+<p>"Take my feature commits and replay them on top of the latest main."</p>
+
+<div class="lab">
+<h4>Lab 6E — Rebase to keep a branch fresh</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Set up: feature branch falls behind main
+git switch main
+echo "main update" &gt;&gt; README.md
+git add README.md
+git commit -m "Main moved forward"
+git push
+
+git switch feature/cleanup-demo
+git lg
+# Your branch is behind main by one commit
+
+# Rebase onto current main
+git fetch origin
+git rebase origin/main
+
+git lg
+# Your feature commits are now ON TOP of main's latest commit
+# Linear history</code></pre>
+
+<p>If conflicts: resolve, <code>git add</code>, <code>git rebase --continue</code>. To bail: <code>git rebase --abort</code>.</p>
+</div>
+
+<h2>6.6 git rebase --onto — the move tool</h2>
+
+<p>The most powerful rebase variant — moves a range of commits from one place to another.</p>
+
+<div class="lab">
+<h4>Lab 6F — Move commits from the wrong base</h4>
+
+<p>Scenario: You branched off the wrong branch. You created <code>feature/B</code> from <code>feature/A</code> by mistake when you meant to branch from main. Now you want feature/B's commits replayed on main directly.</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+git pull
+
+# Set up the wrong-base scenario
+git switch -c feature/A
+echo "feature A work" &gt; A.txt
+git add A.txt
+git commit -m "A: work 1"
+echo "more A" &gt;&gt; A.txt
+git add A.txt
+git commit -m "A: work 2"
+
+# Accidentally branch B from A instead of main
+git switch -c feature/B
+echo "feature B work" &gt; B.txt
+git add B.txt
+git commit -m "B: work 1"
+echo "more B" &gt;&gt; B.txt
+git add B.txt
+git commit -m "B: work 2"
+
+git lg
+# main → A:work1 → A:work2 → B:work1 → B:work2
+
+# Now move B's commits to be based on main directly
+# Syntax: git rebase --onto &lt;newbase&gt; &lt;oldbase&gt; &lt;branch&gt;
+# Translation: replay branch's commits since oldbase, putting them onto newbase
+
+git rebase --onto main feature/A feature/B
+
+git lg
+# main now has two branches: feature/A and feature/B, both based on main</code></pre>
+
+<p>The mental model: <code>git rebase --onto NEW OLD BRANCH</code> = "take the commits in BRANCH that came after OLD, and replay them on top of NEW." If BRANCH is omitted, it operates on the current branch.</p>
+
+<p>Cleanup:</p>
+<pre><code>git switch main
+git branch -D feature/A feature/B</code></pre>
+</div>
+
+<h2>6.7 The golden rule of rewriting</h2>
+
+<div class="callout-bad">
+<strong>Don't rewrite published history that others have pulled.</strong>
+<p>Amend, rebase, reset all create new commits with new hashes — the old ones become orphans. If you've pushed and someone has pulled, rewriting creates two parallel timelines. Their next pull either fails or merges both, creating duplicate commits.</p>
+<p>You CAN rewrite a branch you've pushed if it's a private feature branch only you use. Use <code>git push --force-with-lease</code> — it checks no one else has pushed since you last fetched and aborts if they have.</p>
+<p>You should NEVER rewrite <code>main</code> on a shared remote.</p>
+</div>
+
+<h2>6.8 Cherry-pick</h2>
+
+<p>"Take this one commit from over there and put a copy on my current branch."</p>
+
+<div class="lab">
+<h4>Lab 6G — Cherry-pick a hotfix to a release branch</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Set up: a release branch from an old main
+git switch main
+echo "v1.0" &gt; VERSION
+git add VERSION
+git commit -m "Version 1.0"
+git tag v1.0
+git push --tags
+
+# Imagine main keeps moving forward
+echo "v1.1-dev" &gt; VERSION
+git add VERSION
+git commit -m "Bump to 1.1-dev"
+git push
+
+# Now you find a bug in production v1.0
+git switch -c release/1.0 v1.0
+
+# Fix the bug
+echo 'def critical_fix(): pass' &gt;&gt; src/main.py
+git add src/main.py
+git commit -m "Fix critical bug in license renewal"
+git tag v1.0.1
+
+# Find the hash of the fix
+FIX=$(git rev-parse HEAD)
+echo $FIX
+
+# Now bring the fix forward to main
+git switch main
+git cherry-pick $FIX
+# Conflicts? resolve, git add, git cherry-pick --continue
+# Bail: git cherry-pick --abort
+
+git lg
+# main now has a copy of the fix (different hash, same change)
+git push --tags
+git push</code></pre>
+</div>
+
+<p>Cherry-pick options worth knowing:</p>
+<pre><code>git cherry-pick HASH                  # apply one commit
+git cherry-pick HASH1..HASH2          # range (excludes HASH1, includes HASH2)
+git cherry-pick HASH1^..HASH2         # range (includes both)
+git cherry-pick -x HASH               # add "(cherry picked from commit X)" to message
+git cherry-pick --no-commit HASH      # stage changes but don't commit
+git cherry-pick -m 1 HASH             # for cherry-picking merge commits</code></pre>
+
+<h2>6.9 Revert vs reset</h2>
+
+<table>
+<tr><th>Command</th><th>Does</th><th>Use when</th></tr>
+<tr><td><code>git revert HASH</code></td><td>Creates NEW commit that undoes HASH. History grows.</td><td>The bad commit is already pushed. Always safe.</td></tr>
+<tr><td><code>git reset HASH</code></td><td>Moves branch pointer back. History rewrites.</td><td>The bad commit is local only.</td></tr>
+</table>
+
+<div class="lab">
+<h4>Lab 6H — Revert a pushed commit</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Make a commit and push it
+echo "bad change" &gt; bad.txt
+git add bad.txt
+git commit -m "This is a bad change"
+git push
+
+# Realize it's wrong. Don't reset (it's pushed). Revert.
+git revert HEAD
+# Editor opens — accept default revert message
+
+git lg
+# Two commits: the bad one, and "Revert ..." that undoes it
+
+git push        # safe — no history rewrite
+
+ls bad.txt 2&gt;/dev/null || echo "file gone"
+# gone, because the revert deleted it</code></pre>
+
+<p>Reverting a merge commit is trickier — needs <code>-m</code> to pick which parent timeline to revert to:</p>
+<pre><code>git revert -m 1 &lt;merge-commit-hash&gt;
+# -m 1 means "make the first parent's history the 'mainline' to revert relative to"
+# Usually that's main</code></pre>
+</div>
+
+<h2>6.10 Fixup commits + autosquash</h2>
+
+<p>The most elegant rebase pattern. While addressing PR feedback, instead of new "fix typo" commits, mark them as fixups for specific previous commits — then auto-squash them at the end.</p>
+
+<div class="lab">
+<h4>Lab 6I — Fixup workflow</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch -c feature/fixup-demo
+
+echo "func1" &gt; f1.txt
+git add f1.txt
+git commit -m "Add func1"
+COMMIT1=$(git rev-parse HEAD)
+
+echo "func2" &gt; f2.txt
+git add f2.txt
+git commit -m "Add func2"
+
+echo "func3" &gt; f3.txt
+git add f3.txt
+git commit -m "Add func3"
+
+# Reviewer says: "func1 has a bug." Fix it as a FIXUP commit:
+echo "fix" &gt;&gt; f1.txt
+git add f1.txt
+git commit --fixup $COMMIT1
+
+# Reviewer says: "func2 needs a docstring." Another fixup:
+echo "docstring for func2" &gt;&gt; f2.txt
+git add f2.txt
+git commit --fixup HEAD~2  # commit that was "Add func2"
+
+git lg
+# 5 commits, including 2 with "fixup!" prefix
+
+# Before merging the PR, autosquash:
+git rebase -i --autosquash HEAD~5
+# Editor opens with fixup commits ALREADY positioned and marked 'fixup'
+# Just save and close — Git does the rest
+
+git lg
+# 3 clean commits, fixups absorbed</code></pre>
+</div>
+
+<p>This is the professional workflow for review cycles. Maintainers prefer it because the final history reads as if you got it right the first time.</p>
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> Thoughtbot has a great post on the <a href="https://thoughtbot.com/blog/autosquashing-git-commits" target="_blank">fixup + autosquash workflow</a>. Set <code>git config --global rebase.autosquash true</code> to make it the default behavior of every interactive rebase.
+</div>
+
+<nav class="page-nav"><a href="part-05-conflicts.html" class="nav-prev">Part 5: Merge Conflicts</a><a href="part-07-disasters.html" class="nav-next">Part 7: Collaboration Disasters</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-06-rewriting";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

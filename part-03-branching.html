@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 3: Branching</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 3: Branching</h1>
+
+<p>A branch is a 41-byte text file with a commit hash in it. That's literally it. Creating a branch is instant — Git just writes a new file. Deleting a branch removes that file; the commits stay in the database.</p>
+
+<h2>3.1 Branch operations</h2>
+
+<div class="lab">
+<h4>Lab 3A — Create, switch, list branches</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+
+# Where are we?
+git branch -vv
+# * main &lt;hash&gt; [origin/main] commit message
+
+# Create a branch (does NOT switch to it)
+git branch feature/add-validator
+
+git branch
+#   feature/add-validator
+# * main                    ← star = current branch
+
+# Switch to it
+git switch feature/add-validator
+
+# Or do both at once (the shortcut you'll use 90% of the time):
+# git switch -c feature/add-validator
+
+# Make a commit on the branch
+echo 'def validate(msg): return len(msg) &gt; 0' &gt;&gt; src/main.py
+git add src/main.py
+git commit -m "Add message validator"
+
+# See where you are
+git lg
+# Shows: feature/add-validator is one commit ahead of main</code></pre>
+</div>
+
+<h2>3.2 switch vs checkout</h2>
+
+<p>You'll see both in tutorials. Here's the situation:</p>
+
+<ul>
+<li><code>git checkout</code> is the historical command that does too many unrelated things (switch branches, restore files, detach HEAD, create branches).</li>
+<li><code>git switch</code> (added in Git 2.23, 2019) only changes branches.</li>
+<li><code>git restore</code> (also added in 2.23) only restores files.</li>
+</ul>
+
+<p>Both still work. Use the modern verbs in new code; recognize <code>checkout</code> when reading old docs.</p>
+
+<table>
+<tr><th>Old (checkout)</th><th>Modern equivalent</th></tr>
+<tr><td><code>git checkout main</code></td><td><code>git switch main</code></td></tr>
+<tr><td><code>git checkout -b feature</code></td><td><code>git switch -c feature</code></td></tr>
+<tr><td><code>git checkout file.py</code></td><td><code>git restore file.py</code></td></tr>
+<tr><td><code>git checkout HEAD~3</code></td><td><code>git switch --detach HEAD~3</code></td></tr>
+<tr><td><code>git checkout -- file.py</code> (unstage)</td><td><code>git restore --staged file.py</code></td></tr>
+</table>
+
+<h2>3.3 The branch as a pointer</h2>
+
+<div class="lab">
+<h4>Lab 3B — Prove a branch is just a file</h4>
+
+<p><span class="role role-akash">AKASH</span> (still on feature branch from 3A)</p>
+<pre><code>cat .git/refs/heads/feature/add-validator
+# &lt;some-hash&gt; — the commit you just made
+
+cat .git/refs/heads/main
+# &lt;a different hash, the previous commit&gt;
+
+# Switch back
+git switch main
+cat .git/HEAD
+# ref: refs/heads/main
+
+git switch feature/add-validator
+cat .git/HEAD
+# ref: refs/heads/feature/add-validator</code></pre>
+
+<p>HEAD is just a pointer to whichever ref you're on. Branches are just refs. Refs are just files containing hashes. That's the entire branching system.</p>
+</div>
+
+<h2>3.4 Three flavors of merge</h2>
+
+<p>You're on main. You did <code>git switch -c feature</code>, made commits, now you want feature merged into main. <code>git merge feature</code> from main does one of three things:</p>
+
+<h3>Fast-forward merge</h3>
+<p>If main hasn't moved, Git just slides main forward to feature's tip. No new commit. Linear history.</p>
+<pre><code>Before:    A---B (main, where feature started)
+                \
+                 C---D (feature)
+
+After ff:  A---B---C---D (main, feature)</code></pre>
+
+<h3>Three-way merge</h3>
+<p>If main has moved, Git creates a merge commit with two parents.</p>
+<pre><code>Before:    A---B---C (main)
+            \
+             D---E (feature)
+
+After:     A---B---C---M (main)
+            \         /
+             D-------E (feature)</code></pre>
+
+<h3>Squash merge</h3>
+<p>Combines all of feature's commits into a single commit on main. Loses the feature's internal history.</p>
+
+<div class="lab">
+<h4>Lab 3C — Cause a fast-forward merge</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Currently on feature/add-validator with one commit ahead of main
+git switch main
+
+# Merge — main hasn't moved since the branch, so this is fast-forward
+git merge feature/add-validator
+# Output: Fast-forward
+
+git lg
+# main is at the same commit as feature/add-validator now
+
+# Delete the branch (its commits are now on main, branch label no longer needed)
+git branch -d feature/add-validator
+git push   # push the merged main</code></pre>
+</div>
+
+<div class="lab">
+<h4>Lab 3D — Cause a three-way merge</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Start a feature branch
+git switch -c feature/escalation
+echo 'def escalate(): pass' &gt;&gt; src/main.py
+git add src/main.py
+git commit -m "Add escalate stub"
+
+# Switch back to main and add a different commit there
+git switch main
+echo "## Setup" &gt;&gt; README.md
+git add README.md
+git commit -m "Update README setup section"
+
+# Now both main and feature have advanced from a common ancestor
+git lg
+# You'll see the branches diverge
+
+# Merge feature into main — this requires a merge commit
+git merge feature/escalation
+# Editor opens for merge commit message — accept the default
+
+git lg
+# You'll see a merge commit with two parents
+
+# Clean up
+git branch -d feature/escalation
+git push</code></pre>
+</div>
+
+<div class="lab">
+<h4>Lab 3E — Squash merge</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch -c feature/messy-work
+
+# Make several "messy" commits like real WIP
+echo "v1" &gt;&gt; notes.txt
+git add notes.txt &amp;&amp; git commit -m "wip"
+
+echo "v2" &gt;&gt; notes.txt
+git add notes.txt &amp;&amp; git commit -m "more wip"
+
+echo "v3" &gt;&gt; notes.txt
+git add notes.txt &amp;&amp; git commit -m "actually done"
+
+git lg
+# 3 separate commits
+
+git switch main
+git merge --squash feature/messy-work
+# Stages everything as a single commit, but doesn't commit yet
+
+git status
+# Shows notes.txt as staged
+
+git commit -m "Add notes feature"
+git lg
+# Just ONE commit on main — the 3 wip commits are gone (only on the feature branch)
+
+git branch -D feature/messy-work    # capital D because Git thinks it's "unmerged"
+git push</code></pre>
+</div>
+
+<div class="lab">
+<h4>Lab 3F — Force a merge commit even when fast-forward is possible</h4>
+
+<p>Some teams want every feature merge to leave a visible "this was a feature" marker.</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch -c feature/visible-merge
+echo "# new feature" &gt; visible.txt
+git add visible.txt
+git commit -m "Add visible feature"
+
+git switch main
+
+# Without --no-ff this would fast-forward. Force a merge commit:
+git merge --no-ff feature/visible-merge -m "Merge feature/visible-merge"
+
+git lg
+# Now you see a merge commit even though fast-forward was possible
+
+git branch -d feature/visible-merge
+git push</code></pre>
+</div>
+
+<h2>3.5 When to use which merge strategy</h2>
+
+<table>
+<tr><th>Strategy</th><th>When</th><th>Pros</th><th>Cons</th></tr>
+<tr><td>Fast-forward only</td><td>Solo, simple branches</td><td>Cleanest history</td><td>Loses "this was a feature" boundary</td></tr>
+<tr><td>Always merge commit (<code>--no-ff</code>)</td><td>Team workflows</td><td>Branch boundaries visible forever</td><td>Noisier history</td></tr>
+<tr><td>Squash merge</td><td>Feature branches with messy WIP commits</td><td>One clean commit per feature</td><td>Loses feature's internal history</td></tr>
+<tr><td>Rebase + fast-forward</td><td>Long-lived feature branches kept fresh with main</td><td>Linear history, every commit meaningful</td><td>Rewrites commits — see Part 6</td></tr>
+</table>
+
+<p>Most modern teams: rebase your feature branch on main before opening the PR (clean linear branch), then squash-merge the PR (one tidy commit on main).</p>
+
+<h2>3.6 Branch naming conventions</h2>
+
+<p>No universal standard, but common patterns:</p>
+
+<ul>
+<li><code>feature/short-description</code> — new functionality</li>
+<li><code>fix/issue-1234</code> or <code>bugfix/payment-timeout</code> — bug fixes</li>
+<li><code>hotfix/license-renewal</code> — urgent fixes to production</li>
+<li><code>chore/upgrade-deps</code> — maintenance, no behavior change</li>
+<li><code>docs/api-reference</code> — documentation only</li>
+<li><code>release/2.5</code> — release branches</li>
+<li><code>experiment/new-algo</code> — exploratory work</li>
+</ul>
+
+<p>Pick a convention and stick with it. Many CI systems and PR tools key off these prefixes.</p>
+
+<h2>3.7 Common branching models</h2>
+
+<p><strong>Trunk-based development.</strong> Everyone commits to <code>main</code> via short-lived feature branches that live hours or days, not weeks. Releases come from main. Modern default for most teams.</p>
+
+<p><strong>GitHub Flow.</strong> Like trunk-based but slightly more formal: branch from main → push → open PR → review → merge to main → deploy. Simple and good.</p>
+
+<p><strong>GitFlow</strong> (Vincent Driessen, 2010). Long-lived <code>develop</code> + <code>main</code> + feature/release/hotfix branches. Heavy. Mostly out of fashion for web apps but still used in versioned products that ship to multiple customer environments.</p>
+
+<p><strong>Release branches.</strong> Common for libraries: <code>release/1.x</code>, <code>release/2.x</code>. Hotfixes get cherry-picked across.</p>
+
+<div class="external-ref">
+<strong>External reference:</strong> Vincent Driessen's <a href="https://nvie.com/posts/a-successful-git-branching-model/" target="_blank">"A successful Git branching model"</a> (2010) describes GitFlow. Read it for context, but note Driessen himself <a href="https://nvie.com/posts/a-successful-git-branching-model/#note-of-reflection-march-5-2020" target="_blank">added a note in 2020</a> saying GitFlow is overkill for most teams now. For modern alternatives, see GitHub's <a href="https://guides.github.com/introduction/flow/" target="_blank">GitHub Flow</a> and Atlassian's <a href="https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow" target="_blank">comparison of workflows</a>.
+</div>
+
+<nav class="page-nav"><a href="part-02-mental-model.html" class="nav-prev">Part 2: The Mental Model</a><a href="part-04-two-person.html" class="nav-next">Part 4: Two-Person Lab</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-03-branching";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

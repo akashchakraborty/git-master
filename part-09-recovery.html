@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 9: Recovery</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 9: Recovery</h1>
+
+<p>This is the section to bookmark. Whenever you panic — open this Part. The vast majority of "I broke Git" situations are recoverable in 30 seconds.</p>
+
+<h2>9.1 The reflog — your time machine</h2>
+
+<p><code>git reflog</code> records every move HEAD made for ~30 days, including ones that branch logs hide. If you can find a commit's hash, you can recover almost anything.</p>
+
+<div class="lab">
+<h4>Lab 9A — Recover from reset --hard</h4>
+
+<pre><code># Make some commits
+git switch main
+git switch -c feature/recovery-demo
+echo "v1" &gt; recovery.txt
+git add recovery.txt
+git commit -m "v1"
+echo "v2" &gt;&gt; recovery.txt
+git add recovery.txt
+git commit -m "v2"
+echo "v3" &gt;&gt; recovery.txt
+git add recovery.txt
+git commit -m "v3"
+
+# Disaster
+git reset --hard HEAD~3
+ls recovery.txt 2&gt;/dev/null || echo "gone"
+# gone
+
+# Recovery
+git reflog
+# &lt;hash&gt; HEAD@{0}: reset: moving to HEAD~3
+# &lt;hash&gt; HEAD@{1}: commit: v3
+# &lt;hash&gt; HEAD@{2}: commit: v2
+# ...
+
+git reset --hard HEAD@{1}    # back to v3
+ls recovery.txt
+cat recovery.txt
+# all back</code></pre>
+</div>
+
+<div class="lab">
+<h4>Lab 9B — Recover a deleted branch</h4>
+
+<pre><code>git switch -c feature/will-delete
+echo "important work" &gt; work.txt
+git add work.txt
+git commit -m "Important branch work"
+
+git switch main
+git branch -D feature/will-delete
+# warning: deleting branch ... that is not yet merged
+
+# Recover
+git reflog
+# Find the hash of "Important branch work"
+
+git branch feature/will-delete &lt;hash&gt;
+# branch is back, with the commit</code></pre>
+</div>
+
+<h2>9.2 git fsck — find dangling objects</h2>
+
+<p>Reflog only tracks where HEAD has been. <code>fsck</code> finds objects in the database that nothing points to.</p>
+
+<pre><code>git fsck --lost-found
+# Lists "dangling commit", "dangling blob", "dangling tree" hashes
+
+git fsck --unreachable
+# Similar but slightly different criteria
+
+# Inspect what each is
+git show &lt;hash&gt;
+
+# Recover by creating a branch
+git branch rescue &lt;hash&gt;</code></pre>
+
+<p>Useful when reflog has expired but objects are still around (Git's garbage collector hasn't run yet).</p>
+
+<h2>9.3 git stash — pause work cleanly</h2>
+
+<div class="lab">
+<h4>Lab 9C — Stash and unstash</h4>
+
+<pre><code># Make some uncommitted changes
+echo "work in progress" &gt;&gt; src/main.py
+echo "new file" &gt; new.txt
+
+# An emergency comes in — switch to a hotfix
+git stash push -u -m "WIP: triage refactor"
+# -u includes untracked files (like new.txt)
+
+git status
+# clean
+
+git switch -c hotfix/urgent
+# Do the hotfix...
+echo "fix" &gt;&gt; src/main.py
+git add src/main.py
+git commit -m "Urgent fix"
+
+# Hotfix done. Back to feature work.
+git switch main
+git stash list
+# stash@{0}: On main: WIP: triage refactor
+
+git stash pop                  # restore + delete stash
+# Or: git stash apply           # restore but keep stash for later
+
+ls new.txt
+# back</code></pre>
+</div>
+
+<p>Stash is great for "I need to switch branches NOW to fix something but I'm in the middle of work." For longer interruptions, prefer committing to a WIP branch — stashes are easier to lose track of.</p>
+
+<p>Stash subcommands:</p>
+<pre><code>git stash                              # save tracked changes
+git stash push -u -m "msg"             # with untracked + message
+git stash push -- specific-file.py     # only certain files
+git stash list                         # see all stashes
+git stash show -p stash@{0}            # see contents
+git stash pop                          # restore + delete
+git stash apply                        # restore but keep stash
+git stash apply stash@{2}              # specific stash
+git stash drop stash@{0}               # delete specific stash
+git stash clear                        # delete all stashes
+git stash branch new-branch stash@{0}  # restore stash as a new branch</code></pre>
+
+<p>Stash recovery if you accidentally <code>git stash drop</code>:</p>
+<pre><code>git fsck --unreachable | grep commit
+# Inspect each
+# Find the right one and:
+git stash apply &lt;hash&gt;</code></pre>
+
+<h2>9.4 The disaster decision tree</h2>
+
+<details open>
+<summary><strong>I committed to the wrong branch</strong></summary>
+<pre><code># Currently on main, the commit should have been on feature
+git switch -c rescue                # save the commit on a new branch
+git switch main
+git reset --hard HEAD~1             # remove from main
+git switch rescue                   # your commit is here</code></pre>
+</details>
+
+<details>
+<summary><strong>I committed something I want to undo (keep changes)</strong></summary>
+<pre><code>git reset --soft HEAD~1     # commit gone, changes still staged
+# or
+git reset HEAD~1            # commit gone, changes unstaged but still there</code></pre>
+</details>
+
+<details>
+<summary><strong>I committed something I want to undo (lose changes)</strong></summary>
+<pre><code>git reset --hard HEAD~1     # destructive — last commit and changes are gone
+# Recoverable via reflog for ~30 days</code></pre>
+</details>
+
+<details>
+<summary><strong>I just ran <code>git reset --hard</code> and lost work</strong></summary>
+<pre><code>git reflog
+git reset --hard HEAD@{1}</code></pre>
+</details>
+
+<details>
+<summary><strong>I deleted a branch by accident</strong></summary>
+<pre><code>git reflog
+git branch lost-branch &lt;hash-from-reflog&gt;</code></pre>
+</details>
+
+<details>
+<summary><strong>I force-pushed and overwrote good commits</strong></summary>
+<pre><code># Local: check reflog
+git reflog
+git branch recovered &lt;hash-from-reflog&gt;
+git push origin recovered
+
+# If only a teammate has it, they push from their copy.
+
+# GitHub also has its own reflog accessible via the API for ~90 days.</code></pre>
+</details>
+
+<details>
+<summary><strong>I'm in over my head with a merge / rebase</strong></summary>
+<pre><code>git merge --abort
+git rebase --abort
+git cherry-pick --abort
+git revert --abort
+# Returns you to where you started</code></pre>
+</details>
+
+<details>
+<summary><strong>I ran <code>git clean -fd</code> and deleted untracked files</strong></summary>
+<p>Untracked files were never in Git. Git can't recover them. Check:</p>
+<ul>
+<li>Your editor's local history (VS Code keeps file history; JetBrains has Local History)</li>
+<li><code>find /tmp -newer /tmp/some-recent-marker -type f</code> for editor swap files</li>
+<li>OS-level file recovery tools (<code>extundelete</code> on ext4, etc.) — last resort</li>
+</ul>
+<p>Always <code>git clean -fdn</code> (dry run) first. Always commit WIP to a scratch branch before <code>git clean</code>.</p>
+</details>
+
+<details>
+<summary><strong>I'm in detached HEAD with new commits</strong></summary>
+<pre><code># DON'T switch branches yet — those commits will become orphans
+git switch -c save-my-work
+# now they're on a real branch</code></pre>
+</details>
+
+<details>
+<summary><strong>I committed huge files and the repo is too big</strong></summary>
+<pre><code># Find the big files in history
+git rev-list --objects --all | \
+  git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' | \
+  awk '/^blob/ {print substr($0,index($0,$4))}' | \
+  sort --numeric-sort --key=2 | \
+  tail -20
+
+# To purge from history (DESTRUCTIVE)
+pip install git-filter-repo
+git filter-repo --path huge-file.bin --invert-paths
+# Or by size
+git filter-repo --strip-blobs-bigger-than 10M
+# Force-push
+git push --force --all</code></pre>
+</details>
+
+<details>
+<summary><strong>My repo is corrupted ("loose object is corrupt")</strong></summary>
+<pre><code># Check what's wrong
+git fsck --full
+
+# Try to recover from any reflogs
+git reflog expire --expire-unreachable=now --all
+git gc --prune=now
+
+# If the corrupt object is critical and you have a clone elsewhere:
+# Copy the missing object file from a healthy clone
+cp /healthy/clone/.git/objects/&lt;xx&gt;/&lt;rest&gt; .git/objects/&lt;xx&gt;/
+
+# Worst case: clone fresh and re-apply your work
+git clone &lt;remote&gt; fresh-clone
+# Then cherry-pick or copy your branches over</code></pre>
+</details>
+
+<details>
+<summary><strong>I accidentally pushed sensitive data and need it gone NOW</strong></summary>
+<p>See Lab 7H. Steps in order:</p>
+<ol>
+<li>Rotate the secret. <strong>Always do this first.</strong></li>
+<li><code>git filter-repo --path the-file --invert-paths</code></li>
+<li><code>git push --force --all</code></li>
+<li>Notify everyone who cloned to <code>git fetch &amp;&amp; git reset --hard origin/main</code></li>
+<li>If repo is on GitHub, contact GitHub Support to purge cached views (they can do this for verified incidents).</li>
+</ol>
+</details>
+
+<details>
+<summary><strong>The reflog itself was wiped (gc happened, repo was recloned, etc.)</strong></summary>
+<p>Last-resort techniques:</p>
+<ul>
+<li>Check any clones (your laptop, CI server, teammates) — their reflogs are independent.</li>
+<li><code>git fsck --lost-found</code> shows orphaned objects — they may include your lost commit.</li>
+<li>If pushed to GitHub/GitLab, the remote's reflog (or "events" API) may still have it for 30–90 days.</li>
+<li>Local file recovery tools on the underlying filesystem (last resort, low success rate).</li>
+</ul>
+</details>
+
+<h2>9.5 Reflog management</h2>
+
+<p>By default, reflog entries expire after 90 days for reachable commits and 30 days for unreachable ones. Tweak:</p>
+
+<pre><code># Keep entries longer
+git config gc.reflogExpire 180.days
+git config gc.reflogExpireUnreachable 90.days
+
+# Show reflog with more detail
+git reflog show --date=iso main
+git log -g --oneline --all     # log + reflog combined
+
+# Manually clean (DESTRUCTIVE — don't unless you mean it)
+git reflog expire --expire=now --all
+git gc --prune=now</code></pre>
+
+<h2>9.6 Backup discipline</h2>
+
+<p>The fact that 30-day reflog exists doesn't mean you should rely on it. Habits that prevent the disasters in the first place:</p>
+
+<ol>
+<li><strong>Push early, push often.</strong> Even messy WIP branches. The remote is your safest backup.</li>
+<li><strong>Never <code>git reset --hard</code> with uncommitted work.</strong> Stash first.</li>
+<li><strong>Never <code>git clean -fd</code> without <code>-n</code> first.</strong> The dry run takes one second.</li>
+<li><strong>Use <code>--force-with-lease</code>, never plain <code>--force</code>.</strong> Set a global alias if you need to: <code>git config --global alias.fpush "push --force-with-lease"</code></li>
+<li><strong>Commit messages even for "wip"</strong> are better than letting changes sit uncommitted.</li>
+<li><strong>Tag releases.</strong> Even if just internal: <code>git tag wip/2026-04-27</code> before risky operations.</li>
+</ol>
+
+<h2>9.7 The nuclear option: clone fresh</h2>
+
+<p>Sometimes the cleanest recovery is starting over. If your local clone is hopelessly tangled:</p>
+
+<pre><code># 1. Save anything you might need
+mv ~/git-workshop/akash-laptop ~/git-workshop/akash-laptop-broken
+
+# 2. Fresh clone
+cd ~/git-workshop
+git clone central.git akash-laptop
+cd akash-laptop
+
+# 3. Cherry-pick or copy over what you need from the broken clone
+# Find unmerged commits in the broken clone:
+cd ~/git-workshop/akash-laptop-broken
+git reflog
+# Identify the commits worth saving
+
+# Apply them in the new clone:
+cd ~/git-workshop/akash-laptop
+git fetch ../akash-laptop-broken refs/heads/feature/whatever:rescue
+git lg rescue</code></pre>
+
+<p>You can <code>git fetch</code> from a local path — useful for transplanting commits between clones without going through the remote.</p>
+
+<div class="external-ref">
+<strong>External reference:</strong> Katie Sylor-Miller's <a href="https://ohshitgit.com/" target="_blank">Oh Sh*t, Git!?!</a> is the gold-standard "I broke Git" reference. Each panic scenario in plain English with the exact commands. Bookmark it.
+</div>
+
+<nav class="page-nav"><a href="part-08-investigation.html" class="nav-prev">Part 8: Investigation</a><a href="part-10-open-source.html" class="nav-next">Part 10: Open Source PR</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-09-recovery";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

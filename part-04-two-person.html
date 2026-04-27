@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 4: Two-Person Lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 4: Two-Person Lab</h1>
+
+<p>This is where Git gets real. Until now Akash has been alone. Now Priya joins. Open your second terminal in <code>~/git-workshop/priya-laptop</code>.</p>
+
+<h2>4.1 Priya gets up to speed</h2>
+
+<div class="lab">
+<h4>Lab 4A — Priya pulls Akash's work</h4>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git pull
+git lg                  # she should see all of Akash's commits</code></pre>
+
+<p>Notice the author names — some commits are Akash's, some are merges. Run <code>git log --format='%h %an: %s' -10</code> to see authors clearly.</p>
+</div>
+
+<h2>4.2 Working in parallel — no conflicts (yet)</h2>
+
+<div class="lab">
+<h4>Lab 4B — Each works on a different file</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch -c feature/triage-rules
+
+echo 'BILLING_KEYWORDS = ["invoice", "charge", "payment"]' &gt;&gt; src/main.py
+git add src/main.py
+git commit -m "Add billing keywords for triage"
+git push -u origin feature/triage-rules</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — at the same time:</p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git switch -c feature/escalation-policy
+
+cat &gt; docs/escalation.md &lt;&lt;'EOF'
+# Escalation Policy
+
+Tickets flagged with `escalate=true` route to:
+1. On-call SRE for severity P1
+2. Customer Success for billing issues
+3. Engineering for technical issues
+EOF
+
+git add docs/escalation.md
+git commit -m "Document escalation policy"
+git push -u origin feature/escalation-policy</code></pre>
+
+<p>Both pushed without issue — different branches, different files.</p>
+</div>
+
+<h2>4.3 Both merge to main, in sequence</h2>
+
+<div class="lab">
+<h4>Lab 4C — Akash merges first, Priya pulls before merging</h4>
+
+<p><span class="role role-akash">AKASH</span> — merge to main:</p>
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch main
+git merge feature/triage-rules
+git push
+git branch -d feature/triage-rules
+git push origin --delete feature/triage-rules</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — try to merge:</p>
+<pre><code>cd ~/git-workshop/priya-laptop
+git switch main
+git merge feature/escalation-policy</code></pre>
+
+<p>Wait — that merged her branch into HER local main. But she hasn't pulled Akash's changes yet. Watch what happens when she pushes:</p>
+
+<pre><code>git push
+# ! [rejected]        main -&gt; main (fetch first)
+# error: failed to push some refs to '...'
+# hint: Updates were rejected because the remote contains work that
+# hint: you do not have locally...</code></pre>
+
+<p>This is the classic "non-fast-forward" rejection. Priya's local main and the remote main have diverged. She must integrate first:</p>
+
+<pre><code>git pull
+# Because she set pull.rebase=true globally, this rebases her commits
+# on top of Akash's. Result: linear history.
+
+git lg
+# Shows Akash's commit, then Priya's
+
+git push
+# Now succeeds</code></pre>
+</div>
+
+<h2>4.4 Sync after each push — the rule</h2>
+
+<div class="callout">
+<strong>Habit to form right now:</strong> before you push, always <code>git fetch</code> first to see if anyone pushed while you were working. If you've been working for hours and others have pushed, rebase your work onto theirs before pushing.
+</div>
+
+<p>The lifecycle:</p>
+<pre><code>git fetch                       # see what's new on remote (no changes locally)
+git log HEAD..origin/main       # what they did
+git rebase origin/main          # replay your work on top of theirs
+# resolve any conflicts
+git push</code></pre>
+
+<h2>4.5 Tracking branches</h2>
+
+<p>A local branch can "track" a remote branch — meaning Git knows where to push and where to pull from for that branch. <code>git push -u</code> sets this up. The <code>-u</code> stands for <code>--set-upstream</code>.</p>
+
+<div class="lab">
+<h4>Lab 4D — Inspect tracking</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git branch -vv
+# * main &lt;hash&gt; [origin/main] message
+
+# That [origin/main] in brackets is the tracking relationship.
+# It tells Git: "git pull on main pulls from origin/main; git push pushes there."
+
+# Check tracking for any branch
+git rev-parse --abbrev-ref --symbolic-full-name @{upstream}
+# origin/main
+
+# Set tracking after the fact
+git switch -c new-branch
+git push origin new-branch       # works once
+git push                          # fails: no upstream
+git push -u origin new-branch    # set upstream now
+# Or: git branch --set-upstream-to=origin/new-branch new-branch
+
+git branch -d new-branch         # cleanup</code></pre>
+</div>
+
+<h2>4.6 Fetch vs Pull — make a habit</h2>
+
+<p><code>git fetch</code> downloads commits and updates remote-tracking refs (<code>origin/main</code>). It does NOT touch your working directory or local branches. Always safe.</p>
+
+<p><code>git pull</code> = <code>git fetch</code> + <code>git merge</code> (or <code>git rebase</code> if configured).</p>
+
+<div class="lab">
+<h4>Lab 4E — See what's incoming before you take it</h4>
+
+<p>Setup: Akash makes a commit Priya doesn't have yet.</p>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+echo "## Status" &gt;&gt; README.md
+git add README.md
+git commit -m "Add Status section"
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — instead of <code>git pull</code>, fetch first and inspect:</p>
+<pre><code>git fetch
+# 5 lines of output, no changes to working dir
+
+git log HEAD..origin/main --oneline
+# &lt;hash&gt; Add Status section
+
+# See the diff before applying
+git diff HEAD..origin/main
+
+# Now decide: rebase or merge?
+git rebase origin/main      # or git pull (which does the same with pull.rebase=true)
+
+git lg
+# Has Akash's commit on top of her current state</code></pre>
+
+<p>This habit — fetch, inspect, then decide — saves you from surprises.</p>
+</div>
+
+<h2>4.7 What about merging the OTHER way?</h2>
+
+<p>So far we've been merging feature into main. But sometimes you need main into feature — to keep your long-running branch in sync.</p>
+
+<div class="lab">
+<h4>Lab 4F — Merge main into your feature branch</h4>
+
+<p><span class="role role-priya">PRIYA</span></p>
+<pre><code>git switch -c feature/long-running
+echo "long work" &gt; long.txt
+git add long.txt
+git commit -m "Start long-running work"
+git push -u origin feature/long-running</code></pre>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git switch main
+echo "main moved" &gt;&gt; README.md
+git add README.md
+git commit -m "Main moves forward"
+git push</code></pre>
+
+<p><span class="role role-priya">PRIYA</span> — keep your feature branch fresh:</p>
+<pre><code># Two options. First, the merge approach:
+git fetch origin
+git merge origin/main
+# Creates a merge commit. Branch history shows the integration.
+
+# Or the rebase approach (cleaner for ongoing development):
+# git fetch origin
+# git rebase origin/main
+# Replays your branch on top of latest main. Linear.
+
+git lg
+git push    # if you rebased, you'd need --force-with-lease (you've rewritten your branch)</code></pre>
+
+<p>For shared feature branches that multiple people work on: prefer merge (no force-pushing). For solo feature branches: rebase is cleaner.</p>
+</div>
+
+<h2>4.8 Reading what your teammate did</h2>
+
+<pre><code># Commits by a specific person
+git log --author="Priya"
+
+# What did they do today?
+git log --author="Priya" --since=midnight
+
+# What did they change?
+git log --author="Priya" -p --since="1 week ago"
+
+# Files only they've touched
+git log --author="Priya" --name-only --pretty=format: | sort -u
+
+# Stats
+git shortlog -sne
+# Counts commits per author with email
+# Useful for understanding who owns what code</code></pre>
+
+<div class="external-ref">
+<strong>External reference:</strong> If you want to deeply understand the difference between <code>git pull --rebase</code> and <code>git pull</code>, Atlassian's <a href="https://www.atlassian.com/git/tutorials/merging-vs-rebasing" target="_blank">Merging vs Rebasing tutorial</a> has the clearest illustrations of when each is appropriate.
+</div>
+
+<nav class="page-nav"><a href="part-03-branching.html" class="nav-prev">Part 3: Branching</a><a href="part-05-conflicts.html" class="nav-next">Part 5: Merge Conflicts</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-04-two-person";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

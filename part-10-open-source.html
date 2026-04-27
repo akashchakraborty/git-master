@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 10: Open Source PR</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 10: Open Source PR</h1>
+
+<p>Capstone project. Take everything you've learned and contribute to a real open-source repo.</p>
+
+<h2>10.1 The full lifecycle</h2>
+
+<p>Walk through each step. The first time, do every step deliberately. After that, it's muscle memory.</p>
+
+<pre><code># Step 1: Find an issue
+# Look for labels: "good first issue", "help wanted", "documentation"
+# Comment on the issue: "I'd like to take this — okay if I work on it?"
+# Wait for maintainer ack to avoid duplicate effort.
+
+# Step 2: Fork on the GitHub UI
+
+# Step 3: Clone YOUR fork
+git clone git@github.com:yourname/project.git
+cd project
+
+# Step 4: Add upstream as a remote
+git remote add upstream git@github.com:original-owner/project.git
+git remote -v
+# origin    git@github.com:yourname/project.git (your fork)
+# upstream  git@github.com:original-owner/project.git
+
+# Step 5: Sync from upstream (always do this fresh)
+git fetch upstream
+git switch main
+git rebase upstream/main
+
+# Step 6: Branch
+git switch -c fix/issue-1234
+
+# Step 7: Set up dev env, run tests (READ THE CONTRIBUTING.md)
+# Each project has its own setup. Follow exactly.
+
+# Step 8: Make changes — small, focused, atomic commits
+# Each commit should be self-contained and pass tests on its own.
+git add -p
+git commit -m "Fix: handle empty config file (closes #1234)"
+
+# Step 9: Run tests, linters, formatters
+# Most modern projects have pre-commit hooks — install them:
+pip install pre-commit
+pre-commit install
+
+# Step 10: Sync upstream again right before pushing
+git fetch upstream
+git rebase upstream/main
+# Resolve conflicts if any. The closer to merge time, the more likely.
+
+# Step 11: Push to YOUR fork
+git push -u origin fix/issue-1234
+
+# Step 12: Open PR on GitHub UI
+# From: yourname/project, branch fix/issue-1234
+# To:   original-owner/project, branch main
+# Title: clear, imperative — "Fix empty config crash" not "fixed bug"
+# Body: cover WHAT, WHY, HOW TO TEST, screenshots if UI-related
+# Reference the issue: "Closes #1234"
+
+# Step 13: Address review feedback
+# Make changes. Use --fixup commits during review (don't squash yet —
+# maintainers want to see each round of changes):
+git commit --fixup &lt;original-commit-hash&gt;
+git push
+
+# Step 14: Before final approval, clean up
+# Many projects ask for squashed/clean commits. The maintainer may also
+# squash on merge — read CONTRIBUTING.md.
+git rebase -i --autosquash upstream/main
+git push --force-with-lease
+
+# Step 15: Maintainer merges. Celebrate.
+
+# Step 16: Clean up
+git switch main
+git fetch upstream
+git rebase upstream/main
+git push origin main             # update your fork's main
+git branch -d fix/issue-1234
+git push origin --delete fix/issue-1234</code></pre>
+
+<h2>10.2 Reading a project before contributing</h2>
+
+<p>Before opening a single PR, look for:</p>
+<ol>
+<li><code>CONTRIBUTING.md</code> — the contract. Read it twice.</li>
+<li><code>CODE_OF_CONDUCT.md</code> — the social contract.</li>
+<li><code>.github/PULL_REQUEST_TEMPLATE.md</code> — what info maintainers expect.</li>
+<li><code>.github/workflows/</code> — CI checks your PR will run.</li>
+<li>Recent merged PRs — see what good ones look like in this project.</li>
+<li>Recent rejected/closed PRs — see what gets pushback.</li>
+<li>Issue templates — what info maintainers expect when reporting bugs.</li>
+</ol>
+
+<h2>10.3 Anti-patterns that get PRs rejected</h2>
+
+<ul>
+<li><strong>Reformatting unrelated files.</strong> Mixing whitespace changes with logic changes makes review impossible. Keep them separate PRs.</li>
+<li><strong>Multiple unrelated fixes in one PR.</strong> Maintainers reject these or ask you to split. Open multiple smaller PRs.</li>
+<li><strong>"Fixes typo"</strong> — make sure you didn't accidentally rebase someone else's typo into your PR.</li>
+<li><strong>No tests for new behavior.</strong> Most maintainers will request them.</li>
+<li><strong>Force-pushing while a maintainer is mid-review.</strong> It discards their inline comments on old SHAs. Use plain pushes during review (additive commits with <code>--fixup</code>), squash at the end.</li>
+<li><strong>Disagreeing aggressively in PR comments.</strong> Maintainers volunteer their time. Cool reasoning works; combative tone never does.</li>
+<li><strong>Submitting fixes for issues someone else is already working on.</strong> Always check the issue's comment thread first.</li>
+<li><strong>Including unrelated config changes.</strong> Your local <code>.vscode/settings.json</code> doesn't belong in upstream.</li>
+<li><strong>Not running the project's lint/format/test before pushing.</strong> CI will catch it but you wasted a CI run and the maintainer's attention.</li>
+</ul>
+
+<h2>10.4 Practice on a sandbox first</h2>
+
+<p>If you've never opened a PR, practice on a "first-contribution" sandbox repo. Two well-known ones:</p>
+
+<ul>
+<li><a href="https://github.com/firstcontributions/first-contributions" target="_blank">firstcontributions/first-contributions</a> — explicitly designed to teach the PR workflow. Add your name to a list, open a PR, get it merged. Takes 10 minutes.</li>
+<li><a href="https://github.com/EddieHubCommunity/awesome-github-profiles" target="_blank">EddieHubCommunity/awesome-github-profiles</a> — accepts profile additions; same shape of contribution.</li>
+</ul>
+
+<p>Do one of these end-to-end before targeting a "real" project. The mechanics need to be muscle memory before you spend time on actual code.</p>
+
+<h2>10.5 Picking a real project</h2>
+
+<p>Best targets when starting:</p>
+<ol>
+<li><strong>Tools you actually use.</strong> You'll spot bugs naturally and you have context.</li>
+<li><strong>Friendly maintainers.</strong> Read recent issues — are responses kind or curt?</li>
+<li><strong>Active projects.</strong> Commits within the last 30 days; not abandoned.</li>
+<li><strong>Clear CONTRIBUTING.md.</strong></li>
+<li><strong>Issues labeled</strong> <code>good first issue</code>, <code>help wanted</code>, <code>documentation</code>, <code>bug</code>.</li>
+</ol>
+
+<p>Documentation PRs are underrated for first contributions. Low-risk (you can't break code), maintainers love them, and they teach you the workflow without test/CI complexity.</p>
+
+<p>Browse <a href="https://goodfirstissue.dev/" target="_blank">goodfirstissue.dev</a> or <a href="https://www.firsttimersonly.com/" target="_blank">firsttimersonly.com</a> for curated easy-entry issues across popular projects.</p>
+
+<h2>10.6 Working with multiple remotes — beyond fork</h2>
+
+<p>Once you start contributing seriously, you'll have more than one fork to track. Useful patterns:</p>
+
+<pre><code># Track multiple forks (e.g., reviewing someone else's PR)
+git remote add priya git@github.com:priya/project.git
+git fetch priya
+git switch -c review-priya-feature priya/feature-x
+# Now you're in their feature branch on your machine, can run their tests
+
+# Push to a specific remote
+git push priya feature-x         # explicit
+git push origin feature-x        # your fork
+
+# Update from upstream into your fork
+git fetch upstream
+git switch main
+git merge upstream/main          # or rebase
+git push origin main             # update your fork's main on GitHub</code></pre>
+
+<h2>10.7 Signing your commits</h2>
+
+<p>Many projects increasingly require signed commits to verify identity. Two flavors:</p>
+
+<h3>SSH signing (modern, easier)</h3>
+
+<pre><code># Use your existing SSH key to sign commits
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+
+# Tell GitHub about it: Settings → SSH and GPG keys → New SSH key
+# Set "key type" to "Signing key" (not authentication)
+
+# Now every commit is signed
+git commit -m "Test signing"
+git log --show-signature -1</code></pre>
+
+<h3>GPG signing (traditional)</h3>
+
+<pre><code># Generate a GPG key
+gpg --full-generate-key
+# Use defaults; set passphrase
+
+# List keys
+gpg --list-secret-keys --keyid-format=long
+# sec   rsa4096/&lt;KEYID&gt;
+
+# Configure Git
+git config --global user.signingkey &lt;KEYID&gt;
+git config --global commit.gpgsign true
+
+# Export the public key for GitHub
+gpg --armor --export &lt;KEYID&gt;
+# Copy output, paste into GitHub Settings → SSH and GPG keys → New GPG key</code></pre>
+
+<p>Now your commits show "Verified" badges on GitHub. Some open-source projects (kernel, several Linux distros, security-sensitive libraries) require this.</p>
+
+<h2>10.8 Etiquette: how to be the contributor maintainers thank</h2>
+
+<ul>
+<li><strong>One PR = one logical change.</strong> Easier to review, easier to revert.</li>
+<li><strong>Detailed PR descriptions.</strong> Even if you think the diff speaks for itself. Cover what, why, how to test, screenshots if UI.</li>
+<li><strong>Respond promptly to feedback.</strong> Maintainers' attention is fleeting; close the loop quickly while it's still in their head.</li>
+<li><strong>Don't ping repeatedly.</strong> One follow-up after a week is fine; don't @ them daily.</li>
+<li><strong>Follow up after merge.</strong> A simple "thanks for the merge!" comment is appreciated.</li>
+<li><strong>If your PR is closed without merging</strong>, ask why politely. Often it's "we appreciate this but we're going a different direction" — not a rejection of you.</li>
+</ul>
+
+<div class="external-ref">
+<strong>External reference:</strong> GitHub's <a href="https://opensource.guide/how-to-contribute/" target="_blank">Open Source Guide: How to Contribute</a> is genuinely good. Read it before your first PR. The companion <a href="https://opensource.guide/" target="_blank">Open Source Guides</a> cover everything from finding projects to maintaining your own.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> The <a href="https://chris.beams.io/posts/git-commit/" target="_blank">"How to Write a Git Commit Message"</a> post by Chris Beams is the most-cited resource on commit message style. Many projects link to it directly in CONTRIBUTING.md.
+</div>
+
+<nav class="page-nav"><a href="part-09-recovery.html" class="nav-prev">Part 9: Recovery</a><a href="part-11-advanced.html" class="nav-next">Part 11: Advanced Git</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-10-open-source";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 8: Investigation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 8: Investigation</h1>
+
+<p>The Git operations you'll use to answer "what changed, when, and why?" Mastery here is the difference between staring at a bug for an hour and finding the answer in five minutes.</p>
+
+<h2>8.1 Reading history with git log</h2>
+
+<div class="lab">
+<h4>Lab 8A — Time-travel through your repo</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git log                              # full log
+git log --oneline                    # one line per commit
+git log --oneline -10                # last 10
+git lg                               # your alias — graph view
+
+git log --author="Akash"             # filter by author
+git log --author="Priya"
+git log --since="1 hour ago"
+git log --since="2 days ago" --until="1 day ago"
+
+git log --grep="conflict"            # search messages
+git log --grep="DRM" --grep="bug" --all-match    # all patterns must match
+
+# Find when a string was added or removed (the "pickaxe")
+git log -S"ESCALATION_THRESHOLD"
+git log -S"ESCALATION_THRESHOLD" -p   # with the diffs
+
+# Find by regex in diff
+git log -G"def [a-z]+_check"
+
+# History of one file
+git log src/main.py
+git log -p src/main.py               # with diffs
+git log --follow src/main.py         # follow renames
+
+# Who touched what
+git shortlog -sn                     # commits per author
+git shortlog -sne                    # with emails
+
+# Last commit on a specific line range of a file
+git log -L 10,30:src/main.py</code></pre>
+</div>
+
+<h2>8.2 Range syntax — the "two dots" vs "three dots"</h2>
+
+<p>Trips up everyone. Spend two minutes on this and never get confused again.</p>
+
+<table>
+<tr><th>Syntax</th><th>Meaning (in <code>git log</code>)</th><th>Meaning (in <code>git diff</code>)</th></tr>
+<tr><td><code>main..feature</code></td><td>Commits reachable from feature but not main</td><td>Diff between main's tip and feature's tip</td></tr>
+<tr><td><code>feature..main</code></td><td>Commits on main but not feature</td><td>Diff the other way</td></tr>
+<tr><td><code>main...feature</code> (3 dots)</td><td>Commits on either side but not both (symmetric difference)</td><td>Diff between feature's tip and the merge base of main+feature</td></tr>
+</table>
+
+<p>Yes, <code>git log</code> and <code>git diff</code> use them differently. Don't fight it; just remember: in log, two dots = "what's on the right side that's not on the left." In diff, three dots = "compared to common ancestor."</p>
+
+<div class="lab">
+<h4>Lab 8B — Practice the range syntax</h4>
+
+<pre><code># What commits would my PR add to main?
+git log main..feature/cleanup-demo --oneline
+
+# Hmm, what would I miss if I merged main into my feature?
+git log feature/cleanup-demo..main --oneline
+
+# Show me what changed since branching from main
+git diff main...feature/cleanup-demo
+
+# Quick "what's the state of my branch vs origin?"
+git log @{upstream}..HEAD --oneline    # mine, not pushed
+git log HEAD..@{upstream} --oneline    # remote's, not pulled</code></pre>
+</div>
+
+<h2>8.3 git diff — every angle</h2>
+
+<div class="lab">
+<h4>Lab 8C — Compare anything to anything</h4>
+
+<pre><code>git diff                       # working dir vs index (unstaged)
+git diff --cached              # index vs HEAD (staged)
+git diff HEAD                  # working dir vs HEAD (everything uncommitted)
+
+git diff main feature/cleanup-demo    # branch vs branch
+git diff HEAD~3 HEAD                  # last 3 commits combined
+git diff HEAD~5 HEAD -- src/main.py   # one file across last 5 commits
+
+git diff --stat HEAD~5                 # summary
+git diff --shortstat HEAD~5
+git diff --color-words HEAD~1          # word-level diff (great for prose)
+
+# Find the merge base of two branches and diff against it
+git merge-base main feature/cleanup-demo
+# &lt;hash&gt;
+git diff &lt;hash&gt; feature/cleanup-demo
+# Equivalent shortcut:
+git diff main...feature/cleanup-demo
+
+# Ignore whitespace changes
+git diff -w
+git diff --ignore-all-space
+
+# Show only filenames that changed
+git diff --name-only HEAD~5
+
+# Show filenames + status (added/modified/deleted)
+git diff --name-status HEAD~5</code></pre>
+</div>
+
+<h3>Better diff tools</h3>
+
+<p>The default Git diff is fine. Better tools for big changes:</p>
+
+<pre><code># difftastic — syntactic diff, understands code structure
+sudo apt install difftastic 2&gt;/dev/null || cargo install difftastic
+git config --global diff.external difft
+# Now git diff uses difftastic
+
+# delta — better presentation of regular diffs
+sudo apt install git-delta 2&gt;/dev/null
+git config --global core.pager delta
+git config --global delta.navigate true
+git config --global delta.line-numbers true</code></pre>
+
+<h2>8.4 git blame — who and why</h2>
+
+<div class="lab">
+<h4>Lab 8D — Track down a line's origin</h4>
+
+<pre><code>git blame src/main.py
+# Each line shows: hash, author, date, line content
+
+git blame -L 5,15 src/main.py     # only lines 5-15
+git blame -w src/main.py          # ignore whitespace changes
+git blame -C src/main.py          # detect copies from other files
+git blame -CCC src/main.py        # detect copies even across commits
+
+# Take a hash and read the full commit
+git show &lt;hash-from-blame&gt;
+
+# Skip "uninteresting" reformatting commits in blame
+echo "&lt;reformat-commit-hash&gt;" &gt; .git-blame-ignore-revs
+git blame --ignore-revs-file .git-blame-ignore-revs src/main.py
+# Or set globally:
+git config --global blame.ignoreRevsFile .git-blame-ignore-revs</code></pre>
+
+<p>The <code>.git-blame-ignore-revs</code> file is a brilliant feature. Commit it. Now when you do mass-formatting changes (e.g., switching to a new code formatter), you can list those commits and blame skips them — pointing at who actually wrote the logic, not who reformatted it. GitHub respects this file too.</p>
+</div>
+
+<h2>8.5 git bisect — binary search through history</h2>
+
+<p>You know v1.0 worked. Current main is broken. Somewhere in N commits a bug was introduced. Bisect finds it in ~log₂(N) steps.</p>
+
+<div class="lab">
+<h4>Lab 8E — Find the commit that broke a test</h4>
+
+<p>Setup: build a chain of commits where one breaks something.</p>
+
+<pre><code>git switch main
+git switch -c feature/bisect-demo
+
+# Create a "test" script
+cat &gt; test.sh &lt;&lt;'EOF'
+#!/bin/bash
+grep -q "GOOD" status.txt &amp;&amp; exit 0 || exit 1
+EOF
+chmod +x test.sh
+
+# Make it pass initially
+echo "GOOD" &gt; status.txt
+git add test.sh status.txt
+git commit -m "Initial passing state"
+
+# Make 5 more passing commits
+for i in 1 2 3 4 5; do
+  echo "addition $i" &gt;&gt; notes.txt
+  git add notes.txt
+  git commit -m "Add note $i"
+done
+
+# Now SECRETLY break it in one of the next 5 commits
+for i in 6 7 8 9 10; do
+  if [ $i -eq 8 ]; then
+    echo "BAD" &gt; status.txt    # this is the bug
+    git add status.txt
+  fi
+  echo "addition $i" &gt;&gt; notes.txt
+  git add notes.txt
+  git commit -m "Add note $i"
+done
+
+# Verify the test fails now
+./test.sh; echo "exit code: $?"
+# 1 — broken</code></pre>
+
+<p>Find the bad commit:</p>
+<pre><code>git bisect start
+git bisect bad HEAD              # current is broken
+git bisect good HEAD~10          # 10 commits ago was good
+
+# Git checks out a commit halfway. Run the test:
+./test.sh; echo $?
+
+# Tell Git the result
+git bisect good     # if exit 0
+git bisect bad      # if exit 1
+
+# Repeat until Git says "&lt;hash&gt; is the first bad commit"
+# It narrows in ~3-4 steps for 10 commits
+
+git bisect reset    # back to original branch</code></pre>
+
+<p>Automate:</p>
+<pre><code>git bisect start HEAD HEAD~10
+git bisect run ./test.sh
+# Exits 0 = good, non-zero = bad. Walk away. Get coffee.
+git bisect reset</code></pre>
+
+<p>Skip a commit that can't be tested (e.g., it doesn't even compile):</p>
+<pre><code>git bisect skip
+# Git picks a different commit to test</code></pre>
+</div>
+
+<h2>8.6 git grep — search the codebase</h2>
+
+<pre><code>git grep "pattern"                          # only tracked files (faster than grep -r)
+git grep -n "pattern"                       # with line numbers
+git grep -i "pattern"                       # case insensitive
+git grep -p "pattern" -- "*.py"             # show containing function
+git grep -l "pattern"                       # filenames only
+git grep --count "pattern"                  # match count per file
+git grep "pattern" -- "src/*"               # restrict to a path
+
+# Search ALL history for a pattern (slow but powerful)
+git grep "pattern" $(git rev-list --all)
+
+# Search a specific commit/branch
+git grep "pattern" main
+git grep "pattern" v1.0</code></pre>
+
+<h2>8.7 git show — read a specific commit</h2>
+
+<pre><code>git show HEAD                       # last commit + diff
+git show HEAD~3                     # 3 commits ago
+git show HEAD:path/to/file          # contents of a file at HEAD
+git show feature:src/main.py        # contents at the tip of feature branch
+git show abc123                     # any commit by hash
+git show abc123 --stat              # just the file changes summary
+git show abc123 -- src/main.py      # only changes to one file</code></pre>
+
+<h2>8.8 The "where is X?" toolkit</h2>
+
+<pre><code># Which branches contain this commit?
+git branch --contains &lt;hash&gt;
+git branch -r --contains &lt;hash&gt;     # remote branches too
+git branch -a --contains &lt;hash&gt;     # both
+
+# Which tags contain this commit?
+git tag --contains &lt;hash&gt;
+
+# What is the closest tag?
+git describe                        # nearest tag + distance
+git describe --always               # falls back to short hash if no tag
+git describe --dirty                # adds "-dirty" if working tree has changes
+
+# What commits added/removed a function?
+git log -L :function_name:src/main.py
+
+# What was this file like at v1.0?
+git show v1.0:src/main.py
+
+# What changed between releases?
+git log v1.0..v2.0 --oneline
+git diff v1.0 v2.0 -- src/main.py
+
+# Find when a feature was introduced
+git log --diff-filter=A -- path/to/new-feature.py
+# A = added, M = modified, D = deleted, R = renamed</code></pre>
+
+<h2>8.9 Quick-reference helpers</h2>
+
+<pre><code>git status -sb                          # short, with branch info
+git rev-parse HEAD                      # full hash of HEAD
+git rev-parse --short HEAD              # short hash
+git rev-parse main                      # hash of main
+git rev-parse @{upstream}               # hash of tracked upstream
+git rev-parse main^                     # parent of main
+git rev-parse HEAD~5                    # 5 commits back
+
+git ls-files                            # all tracked files
+git ls-files --others --exclude-standard   # untracked, respecting .gitignore
+git ls-files --modified                 # modified files
+git ls-files --deleted                  # deleted but not staged
+
+git count-objects -vH                   # repo size info</code></pre>
+
+<h2>8.10 Real-world: archeology on someone else's bug</h2>
+
+<div class="lab">
+<h4>Lab 8F — Investigation playbook</h4>
+
+<p>Imagine you've inherited a codebase with a known issue: function <code>calculate_discount()</code> is returning negative values. Workflow to investigate:</p>
+
+<pre><code># 1. Find the function
+git grep -n "def calculate_discount"
+# src/billing.py:42:def calculate_discount(...)
+
+# 2. See its current implementation
+sed -n '40,60p' src/billing.py
+
+# 3. Who wrote it, when?
+git log --follow -p src/billing.py | head -50
+
+# 4. Specifically, who wrote line 47 where the suspicious calc is?
+git blame -L 47,47 src/billing.py
+# &lt;hash&gt; (Author 2024-03-15) suspicious line
+
+# 5. Read the full commit context
+git show &lt;hash&gt;
+# Maybe a JIRA ticket is referenced?
+
+# 6. Has this function been touched since? Maybe it was fine and broken later.
+git log --follow -p src/billing.py | grep -B5 "calculate_discount"
+
+# 7. When was the function moved/renamed last? (find structural changes)
+git log --diff-filter=R --follow -p src/billing.py
+
+# 8. Run the test suite at the suspect commit to confirm
+git switch -c investigation &lt;hash&gt;
+pytest tests/test_billing.py
+git switch -
+git branch -D investigation</code></pre>
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> Atlassian has a thorough <a href="https://www.atlassian.com/git/tutorials/inspecting-a-repository" target="_blank">"Inspecting a Repository"</a> tutorial. For deep <code>git log</code> formatting customization, see the <a href="https://git-scm.com/docs/pretty-formats" target="_blank">pretty-formats reference</a> — useful when generating release notes from the log.
+</div>
+
+<nav class="page-nav"><a href="part-07-disasters.html" class="nav-prev">Part 7: Collaboration Disasters</a><a href="part-09-recovery.html" class="nav-next">Part 9: Recovery</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-08-investigation";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

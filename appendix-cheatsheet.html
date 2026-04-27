@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appendix A: Cheatsheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Appendix A: Cheatsheet</h1>
+
+<p>Printable command reference, organized by task. Bookmark this page or print it for the wall.</p>
+
+<h2>Daily commands</h2>
+<pre><code>git status                              # state
+git status -sb                          # short, with branch info
+git diff                                # unstaged changes
+git diff --cached                       # staged changes
+git diff HEAD                           # everything uncommitted
+git add -p                              # stage interactively (USE THIS)
+git add &lt;file&gt;                          # stage one file
+git restore &lt;file&gt;                      # discard unstaged changes
+git restore --staged &lt;file&gt;             # unstage
+git commit -m "message"                 # commit
+git commit                              # commit (opens editor for message)
+git commit --amend --no-edit            # add to last commit without changing message
+git commit --amend                      # change last commit's message
+git push                                # send to upstream
+git push -u origin branch               # set upstream + push
+git push --force-with-lease             # rewrite remote (safe-ish)
+git pull --rebase                       # update without merge commit
+git fetch                               # download without applying
+git lg                                  # graph view (after setting alias)</code></pre>
+
+<h2>Branching</h2>
+<pre><code>git switch &lt;branch&gt;                     # change branch
+git switch -c &lt;branch&gt;                  # create + switch
+git switch -                            # back to previous branch
+git switch --detach &lt;hash&gt;              # detached HEAD at hash
+git branch                              # list local
+git branch -a                           # list local + remote
+git branch -vv                          # list with tracking info
+git branch -d &lt;branch&gt;                  # delete merged
+git branch -D &lt;branch&gt;                  # delete unmerged (careful)
+git branch -m &lt;new-name&gt;                # rename current branch
+git branch &lt;new&gt; &lt;hash&gt;                 # create branch at specific commit
+git push -u origin &lt;branch&gt;             # push + set upstream
+git push origin --delete &lt;branch&gt;       # delete remote branch</code></pre>
+
+<h2>Merging &amp; rebasing</h2>
+<pre><code>git merge &lt;branch&gt;                      # merge branch into current
+git merge --no-ff &lt;branch&gt;              # always create merge commit
+git merge --squash &lt;branch&gt;             # squash merge
+git merge --abort                       # cancel in-progress merge
+
+git rebase &lt;branch&gt;                     # replay current onto branch
+git rebase -i HEAD~5                    # interactive rebase last 5
+git rebase -i --autosquash HEAD~10      # auto-squash fixup commits
+git rebase --onto NEW OLD BRANCH        # move BRANCH's commits from OLD onto NEW
+git rebase --continue                   # after resolving conflicts
+git rebase --skip                       # skip current commit during rebase
+git rebase --abort                      # cancel rebase
+
+git cherry-pick &lt;hash&gt;                  # apply a commit here
+git cherry-pick HASH1..HASH2            # range
+git cherry-pick --abort                 # cancel</code></pre>
+
+<h2>Conflict resolution</h2>
+<pre><code>git status                              # see what's conflicted
+git diff                                # show conflict markers
+git checkout --ours &lt;file&gt;              # take our version (current branch in merge)
+git checkout --theirs &lt;file&gt;            # take their version (incoming in merge)
+# Note: meanings flip during rebase — ours/theirs swap
+git mergetool                           # GUI merge (configure first)
+grep -n "&lt;&lt;&lt;\|====\|&gt;&gt;&gt;" &lt;file&gt;          # find leftover markers
+git add &lt;file&gt;                          # mark resolved
+git rebase --continue / git commit      # finish</code></pre>
+
+<h2>Undo &amp; recovery</h2>
+<pre><code>git restore &lt;file&gt;                      # discard unstaged
+git restore --staged &lt;file&gt;             # unstage
+git reset --soft HEAD~1                 # undo commit, keep staged
+git reset HEAD~1                        # undo commit, keep unstaged
+git reset --hard HEAD~1                 # NUKE last commit (recoverable via reflog)
+git revert &lt;hash&gt;                       # safe undo via new commit
+git revert -m 1 &lt;merge-hash&gt;            # revert a merge commit
+git reflog                              # find lost commits
+git fsck --lost-found                   # find dangling objects
+git clean -fdn                          # dry run delete untracked
+git clean -fd                           # actually delete untracked (DANGER)</code></pre>
+
+<h2>Stash</h2>
+<pre><code>git stash                               # save tracked changes
+git stash push -u -m "msg"              # with untracked + message
+git stash push -- &lt;file&gt;                # only certain files
+git stash list                          # see all stashes
+git stash show -p stash@{0}             # see contents
+git stash pop                           # restore + delete
+git stash apply stash@{1}               # restore specific, keep stash
+git stash drop stash@{0}                # delete specific
+git stash branch &lt;new&gt; stash@{0}        # restore stash as a new branch
+git stash clear                         # delete all stashes</code></pre>
+
+<h2>Inspection</h2>
+<pre><code>git log -p &lt;file&gt;                       # commits + diffs touching file
+git log --follow &lt;file&gt;                 # follow renames
+git log -S"text"                        # find commits adding/removing text
+git log -G"regex"                       # diff matches regex
+git log --grep="pattern"                # search messages
+git log --author="name"                 # filter by author
+git log main..feature                   # commits on feature, not main
+git log main...feature                  # symmetric difference
+git log -L :func:src/file.py            # history of a function
+
+git diff &lt;a&gt; &lt;b&gt;                        # diff two refs
+git diff &lt;a&gt;..&lt;b&gt;                       # same
+git diff &lt;a&gt;...&lt;b&gt;                      # diff against merge base
+git diff --stat                         # summary
+git diff --color-words                  # word-level diff
+git diff -w                             # ignore whitespace
+
+git show &lt;hash&gt;                         # commit + diff
+git show &lt;hash&gt;:&lt;path&gt;                  # file contents at commit
+git show --stat &lt;hash&gt;                  # summary
+
+git blame &lt;file&gt;                        # who changed each line
+git blame -L 10,30 &lt;file&gt;               # specific lines
+git blame -w &lt;file&gt;                     # ignore whitespace
+
+git bisect start                        # binary search for bug
+git bisect bad / good
+git bisect run &lt;script&gt;                 # automate
+git bisect reset
+
+git grep "pattern"                      # grep tracked files
+git shortlog -sn                        # commits per author
+git describe                            # nearest tag + offset</code></pre>
+
+<h2>Remotes</h2>
+<pre><code>git remote -v                           # list
+git remote add &lt;name&gt; &lt;url&gt;             # add
+git remote rename &lt;old&gt; &lt;new&gt;
+git remote remove &lt;name&gt;
+git remote set-url &lt;name&gt; &lt;new-url&gt;
+git fetch                               # default remote
+git fetch &lt;remote&gt;                      # specific
+git fetch --all                         # all remotes
+git fetch --prune                       # remove stale remote-tracking refs</code></pre>
+
+<h2>Tags</h2>
+<pre><code>git tag                                 # list
+git tag -l "v1.*"                       # filtered
+git tag &lt;name&gt;                          # lightweight
+git tag -a v1.0 -m "msg"                # annotated
+git tag -a v1.0 &lt;hash&gt; -m "..."         # at specific commit
+git tag -s v1.0 -m "msg"                # signed
+git show &lt;tag&gt;                          # see metadata
+git push origin &lt;tag&gt;                   # push one
+git push --tags                         # push all annotated tags
+git tag -d &lt;tag&gt;                        # delete local
+git push origin --delete &lt;tag&gt;          # delete remote</code></pre>
+
+<h2>Worktrees</h2>
+<pre><code>git worktree add ../path &lt;branch&gt;       # check out branch in another dir
+git worktree add -b &lt;new&gt; ../path       # create new branch in worktree
+git worktree list
+git worktree remove ../path
+git worktree prune                      # cleanup stale entries</code></pre>
+
+<h2>Submodules</h2>
+<pre><code>git submodule add &lt;url&gt; &lt;path&gt;
+git submodule update --init --recursive  # after cloning
+git submodule update --remote            # update to latest
+git clone --recurse-submodules &lt;url&gt;</code></pre>
+
+<h2>LFS</h2>
+<pre><code>git lfs install                          # one-time per machine
+git lfs track "*.bin"                    # track pattern
+git lfs ls-files                         # list LFS files
+git lfs migrate import --include="*.bin" # migrate existing</code></pre>
+
+<h2>Sparse checkout / partial clone</h2>
+<pre><code>git clone --filter=blob:none &lt;url&gt;       # partial clone
+git clone --depth=1 &lt;url&gt;                # shallow clone
+git fetch --unshallow                    # deepen to full
+git sparse-checkout init --cone
+git sparse-checkout set &lt;dirs&gt;
+git sparse-checkout disable</code></pre>
+
+<h2>Plumbing essentials</h2>
+<pre><code>git rev-parse HEAD                       # full hash
+git rev-parse --short HEAD               # short hash
+git rev-parse --abbrev-ref HEAD          # current branch name
+git cat-file -t &lt;hash&gt;                   # type
+git cat-file -p &lt;hash&gt;                   # contents
+git ls-files --stage                     # index contents
+git update-ref &lt;ref&gt; &lt;hash&gt;
+git for-each-ref refs/heads/             # all branches
+git rev-list HEAD                        # all reachable commits
+git rev-list --count HEAD                # commit count</code></pre>
+
+<h2>Configuration — set-once-and-forget</h2>
+<pre><code>git config --global user.name "Name"
+git config --global user.email "you@x.com"
+git config --global init.defaultBranch main
+git config --global pull.rebase true
+git config --global push.default current
+git config --global fetch.prune true
+git config --global rerere.enabled true
+git config --global rebase.autoStash true
+git config --global rebase.autoSquash true
+git config --global diff.colorMoved zebra
+git config --global core.editor "nano"
+git config --global blame.ignoreRevsFile .git-blame-ignore-revs
+
+# SSH commit signing (modern)
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+
+# Conditional config for work vs personal
+[includeIf "gitdir:~/work/"]
+    path = ~/.gitconfig-work</code></pre>
+
+<h2>Aliases worth setting</h2>
+<pre><code>git config --global alias.lg "log --graph --pretty=format:'%C(yellow)%h%Creset -%C(red)%d%Creset %s %C(green)(%cr) %C(blue)&lt;%an&gt;%Creset' --abbrev-commit --all"
+git config --global alias.st "status -sb"
+git config --global alias.last "log -1 HEAD --stat"
+git config --global alias.unstage "reset HEAD --"
+git config --global alias.amend "commit --amend --no-edit"
+git config --global alias.fpush "push --force-with-lease"
+git config --global alias.uncommit "reset --soft HEAD~1"
+git config --global alias.cleanup "!git branch --merged main | grep -v '^\\* main$\\|^  main$' | xargs -n 1 -r git branch -d"
+git config --global alias.aliases "config --get-regexp ^alias\\."</code></pre>
+
+<h2>Common patterns by task</h2>
+
+<h3>Start a feature</h3>
+<pre><code>git switch main
+git pull
+git switch -c feature/x
+# work, commit
+git push -u origin feature/x</code></pre>
+
+<h3>Sync a feature with main</h3>
+<pre><code>git fetch origin
+git rebase origin/main
+# resolve any conflicts, git add, git rebase --continue
+git push --force-with-lease</code></pre>
+
+<h3>Clean up before opening a PR</h3>
+<pre><code>git fetch origin
+git rebase -i origin/main         # squash/reword as needed
+git push --force-with-lease</code></pre>
+
+<h3>Address review comments with fixup commits</h3>
+<pre><code># For each piece of feedback:
+git add -p
+git commit --fixup &lt;original-commit-hash&gt;
+git push
+
+# At the end, before merge:
+git rebase -i --autosquash origin/main
+git push --force-with-lease</code></pre>
+
+<h3>Recover from disaster</h3>
+<pre><code>git reflog
+git reset --hard HEAD@{n}    # to pre-disaster state</code></pre>
+
+<h3>Hotfix on a release branch</h3>
+<pre><code>git switch -c hotfix/x v1.0
+# fix, commit
+git tag v1.0.1
+git push --tags
+# port forward to main
+git switch main
+git cherry-pick &lt;fix-hash&gt;
+git push</code></pre>
+
+<nav class="page-nav"><a href="part-12-internals.html" class="nav-prev">Part 12: Internals & Plumbing</a><a href="appendix-resources.html" class="nav-next">Appendix B: External References</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "appendix-cheatsheet";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

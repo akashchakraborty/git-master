@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git Mastery — Home</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Git Mastery — Zero to Hireable</h1>
+
+<div class="hero-card">
+<h2>Hands-on. Every concept becomes a lab.</h2>
+<p>By the end you'll have done — actually done, on your keyboard — every Git operation that matters in a real engineering team. From your first commit to recovering force-pushed branches to writing your own custom merge driver. With external references for the deepest internals.</p>
+<p><strong>Time investment:</strong> 15–25 hours hands-on. <strong>Cost:</strong> zero.</p>
+</div>
+
+<h2>How to use this</h2>
+
+<p>This is a workshop, not a textbook. The mechanic that makes it work: you'll set up a fake "remote" on your own laptop and two clones — Akash (you) and Priya (a simulated teammate). Two terminal windows side by side, color-coded. Now you can produce every collaboration scenario locally without needing an actual coworker.</p>
+
+<p>Every Part has labs marked with a blue border. <strong>Do them.</strong> Reading without typing is how people stay confused about Git for years. Skipping labs in early Parts will break later Parts that depend on them.</p>
+
+<p>Use the sidebar to navigate. Each Part links to the next at the bottom.</p>
+
+<h2>The path</h2>
+
+<h3>Workshop (foundation)</h3>
+<div class="parts-grid">
+<a href="part-00-setup.html" class="part-card">
+  <div class="part-num">Part 0</div>
+  <h3>Workshop Setup</h3>
+  <p>Build the practice playground: bare repo + Akash + Priya clones.</p>
+</a>
+<a href="part-01-first-commits.html" class="part-card">
+  <div class="part-num">Part 1</div>
+  <h3>First Commits</h3>
+  <p>The daily loop. <code>git add -p</code>, commit messages, .gitignore.</p>
+</a>
+<a href="part-02-mental-model.html" class="part-card">
+  <div class="part-num">Part 2</div>
+  <h3>Mental Model</h3>
+  <p>What Git actually is. Objects, refs, the three trees, the DAG.</p>
+</a>
+<a href="part-03-branching.html" class="part-card">
+  <div class="part-num">Part 3</div>
+  <h3>Branching</h3>
+  <p>Branches are pointers. Three flavors of merge.</p>
+</a>
+</div>
+
+<h3>Collaboration (the hard part)</h3>
+<div class="parts-grid">
+<a href="part-04-two-person.html" class="part-card">
+  <div class="part-num">Part 4</div>
+  <h3>Two-Person Lab</h3>
+  <p>Akash + Priya working in parallel. Non-fast-forward rejections.</p>
+</a>
+<a href="part-05-conflicts.html" class="part-card">
+  <div class="part-num">Part 5</div>
+  <h3>Merge Conflicts</h3>
+  <p>Cause them deliberately. Resolve them confidently. Even nasty ones.</p>
+</a>
+<a href="part-06-rewriting.html" class="part-card">
+  <div class="part-num">Part 6</div>
+  <h3>Rewriting History</h3>
+  <p>amend, reset, interactive rebase, cherry-pick, revert.</p>
+</a>
+<a href="part-07-disasters.html" class="part-card">
+  <div class="part-num">Part 7</div>
+  <h3>Collaboration Disasters</h3>
+  <p>Eight realistic team disasters with two-person reproductions.</p>
+</a>
+</div>
+
+<h3>Mastery (where the experts live)</h3>
+<div class="parts-grid">
+<a href="part-08-investigation.html" class="part-card">
+  <div class="part-num">Part 8</div>
+  <h3>Investigation</h3>
+  <p>log, diff, blame, bisect — find anything in any repo.</p>
+</a>
+<a href="part-09-recovery.html" class="part-card">
+  <div class="part-num">Part 9</div>
+  <h3>Recovery</h3>
+  <p>The reflog, fsck, stash recovery. Disaster decision tree.</p>
+</a>
+<a href="part-10-open-source.html" class="part-card">
+  <div class="part-num">Part 10</div>
+  <h3>Open Source PR</h3>
+  <p>Full lifecycle of contributing to a real project.</p>
+</a>
+<a href="part-11-advanced.html" class="part-card">
+  <div class="part-num">Part 11</div>
+  <h3>Advanced Git</h3>
+  <p>Worktrees, hooks, submodules, LFS, sparse checkout, signing.</p>
+</a>
+<a href="part-12-internals.html" class="part-card">
+  <div class="part-num">Part 12</div>
+  <h3>Internals & Plumbing</h3>
+  <p>How Git really works. Plumbing commands. Build a tiny commit by hand.</p>
+</a>
+</div>
+
+<h3>Reference</h3>
+<div class="parts-grid">
+<a href="appendix-cheatsheet.html" class="part-card appendix">
+  <div class="part-num">Appendix A</div>
+  <h3>Cheatsheet</h3>
+  <p>Printable command reference, organized by task.</p>
+</a>
+<a href="appendix-resources.html" class="part-card appendix">
+  <div class="part-num">Appendix B</div>
+  <h3>External References</h3>
+  <p>The best books, blogs, talks, and tools for going deeper.</p>
+</a>
+<a href="appendix-faq.html" class="part-card appendix">
+  <div class="part-num">Appendix C</div>
+  <h3>FAQ</h3>
+  <p>Common questions and answers.</p>
+</a>
+</div>
+
+<h2>What you'll be able to do at the end</h2>
+
+<ul>
+<li>Run any daily Git command without thinking — commits, branches, rebases, conflicts, pushes.</li>
+<li>Walk into a team of any size and use Git the way they do — squash-merge, rebase-on-pull, force-with-lease, signed commits.</li>
+<li>Recover from any disaster — lost commits, force-pushed branches, accidentally deleted branches, secrets in history.</li>
+<li>Set up a project with hooks, LFS, and CI in minutes.</li>
+<li>Contribute to real open-source projects with confidence.</li>
+<li>Explain Git's internal model to others — what a commit really is, why branches are cheap, why rebase is "destructive."</li>
+<li>Use plumbing commands when porcelain falls short — debug corrupted repos, write Git-aware tools, recover obscure failures.</li>
+<li>Walk into a Git-expert interview and not get tripped up.</li>
+</ul>
+
+<h2>Conventions used in this guide</h2>
+
+<ul>
+<li><strong>Lab boxes</strong> (blue) — type the commands. The point of the whole document.</li>
+<li><strong>Checkpoint boxes</strong> (green) — verify you're at the right state before moving on.</li>
+<li><strong>Warning boxes</strong> (red/yellow) — read before running.</li>
+<li><strong>External reference boxes</strong> (purple) — links to the best deep-dive resources for that topic.</li>
+<li><span class="role role-akash">AKASH</span> and <span class="role role-priya">PRIYA</span> badges tell you which terminal to use during multi-person labs.</li>
+</ul>
+
+<h2>Prerequisites</h2>
+
+<ul>
+<li>Ubuntu or any Linux/macOS terminal (Windows works via WSL).</li>
+<li>Git 2.30+ installed (Ubuntu 24.04 ships 2.43; check with <code>git --version</code>).</li>
+<li>A text editor you're comfortable with (<code>nano</code> works fine).</li>
+<li>A GitHub account, eventually — but not for the first 9 Parts.</li>
+</ul>
+
+<p style="text-align: center; margin-top: 2em;">
+<a href="part-00-setup.html" style="display: inline-block; background: #1976d2; color: white; padding: 12px 32px; border-radius: 4px; text-decoration: none; font-weight: bold;">Start with Part 0 →</a>
+</p>
+
+
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "index";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 12: Internals & Plumbing</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 12: Internals &amp; Plumbing</h1>
+
+<p>This is where you stop being a Git user and start being someone who can debug, extend, and explain Git. The "porcelain" commands you've been using (<code>git add</code>, <code>git commit</code>, <code>git merge</code>) are convenience wrappers around lower-level "plumbing" commands. Spend an hour here and Git becomes glass-clear forever.</p>
+
+<h2>12.1 Porcelain vs plumbing</h2>
+
+<p>Git's commands are split into two categories:</p>
+
+<ul>
+<li><strong>Porcelain</strong> — the user-facing commands. <code>git add</code>, <code>git commit</code>, <code>git push</code>, <code>git log</code>, <code>git status</code>, etc. Output is human-friendly and can change between Git versions.</li>
+<li><strong>Plumbing</strong> — low-level commands designed for scripts. <code>git hash-object</code>, <code>git cat-file</code>, <code>git update-ref</code>, <code>git read-tree</code>, etc. Output is stable and machine-parseable.</li>
+</ul>
+
+<p>List all of them:</p>
+<pre><code>git help -a       # all commands
+# Scroll for sections labeled "main porcelain" vs "plumbing"</code></pre>
+
+<h2>12.2 The four object types, revisited</h2>
+
+<table>
+<tr><th>Type</th><th>What it stores</th><th>Plumbing to inspect</th></tr>
+<tr><td>Blob</td><td>File contents (no name, no metadata)</td><td><code>git cat-file -p &lt;blob-hash&gt;</code></td></tr>
+<tr><td>Tree</td><td>Directory listing (filenames → blob/tree hashes)</td><td><code>git cat-file -p &lt;tree-hash&gt;</code></td></tr>
+<tr><td>Commit</td><td>Pointer to a tree + parents + author + message</td><td><code>git cat-file -p &lt;commit-hash&gt;</code></td></tr>
+<tr><td>Tag (annotated)</td><td>Pointer to any object + tag metadata</td><td><code>git cat-file -p &lt;tag-hash&gt;</code></td></tr>
+</table>
+
+<p>All stored under <code>.git/objects/</code> as files named by their SHA-1. Each compressed with zlib. The hash is computed from the content (plus a small type header), making Git "content-addressed."</p>
+
+<h2>12.3 Build a commit from scratch using only plumbing</h2>
+
+<p>This is the lab that makes the mental model click. We'll create a complete commit without using <code>git add</code> or <code>git commit</code>.</p>
+
+<div class="lab">
+<h4>Lab 12A — Manually construct a commit</h4>
+
+<pre><code>cd ~/git-workshop/akash-laptop
+git switch -c experiment/plumbing
+
+# STEP 1: Create a blob from arbitrary content
+echo "Hello from plumbing" | git hash-object -w --stdin
+# Output: a hash like abc1234...
+# The -w writes it to .git/objects (without -w, it just computes the hash)
+BLOB=$(echo "Hello from plumbing" | git hash-object -w --stdin)
+echo "Blob hash: $BLOB"
+
+# Verify the object exists
+git cat-file -t $BLOB     # blob
+git cat-file -p $BLOB     # Hello from plumbing
+
+# Find it on disk
+ls .git/objects/${BLOB:0:2}/
+# Files in here are the actual stored objects
+
+# STEP 2: Create a tree referencing that blob
+# A tree is essentially a directory listing
+git update-index --add --cacheinfo 100644 $BLOB hello.txt
+# This adds an entry to the index: "blob &lt;hash&gt; with name hello.txt, regular file (100644)"
+
+git ls-files --stage    # see what's in the index now
+# Should show: 100644 &lt;hash&gt; 0  hello.txt
+
+# Write the index out as a tree object
+TREE=$(git write-tree)
+echo "Tree hash: $TREE"
+
+git cat-file -p $TREE
+# 100644 blob &lt;blob-hash&gt;    hello.txt
+
+# STEP 3: Create a commit object pointing to the tree
+COMMIT=$(echo "Manual commit message" | git commit-tree $TREE -p HEAD)
+echo "Commit hash: $COMMIT"
+
+git cat-file -p $COMMIT
+# tree &lt;tree-hash&gt;
+# parent &lt;previous-commit-hash&gt;
+# author Akash Kumar &lt;...&gt; ...
+# committer Akash Kumar &lt;...&gt; ...
+#
+# Manual commit message
+
+# STEP 4: Update the branch ref to point to the new commit
+git update-ref refs/heads/experiment/plumbing $COMMIT
+
+# Verify it worked using porcelain commands
+git log --oneline -3
+# Your manual commit appears at the top
+
+git show HEAD
+# Tree hash, parent, author, message — exactly what you constructed</code></pre>
+
+<p>That's it. You just did everything <code>git commit</code> does, by hand. Cleanup:</p>
+
+<pre><code>git switch main
+git branch -D experiment/plumbing</code></pre>
+</div>
+
+<div class="checkpoint">
+<strong>You now understand Git from the bottom up.</strong> A commit is: write a blob (content) → write a tree (filename + metadata) → write a commit object (tree + parent + author + message) → update a ref to point to it. Every <code>git commit</code> you've ever run did exactly this.
+</div>
+
+<h2>12.4 Plumbing reference</h2>
+
+<h3>Object inspection</h3>
+<pre><code>git cat-file -t &lt;hash&gt;            # type (blob/tree/commit/tag)
+git cat-file -s &lt;hash&gt;            # size in bytes
+git cat-file -p &lt;hash&gt;            # pretty-print contents
+git cat-file --batch              # batch mode for scripts
+git rev-parse &lt;ref&gt;               # resolve a ref to a hash
+git rev-parse --short &lt;ref&gt;       # short form
+git rev-parse --abbrev-ref HEAD   # current branch name</code></pre>
+
+<h3>Object creation</h3>
+<pre><code>git hash-object FILE              # compute hash, don't write
+git hash-object -w FILE           # compute hash, write to objects/
+echo "stuff" | git hash-object -w --stdin
+git mktree                        # create tree from listing on stdin
+git commit-tree TREE -p PARENT &lt; message-file
+git mktag                         # create annotated tag from spec on stdin</code></pre>
+
+<h3>Index manipulation</h3>
+<pre><code>git update-index --add --cacheinfo MODE HASH PATH    # add entry to index
+git update-index --remove PATH                       # remove from index
+git ls-files --stage                                  # show index contents
+git read-tree TREE                                    # load tree into index
+git write-tree                                        # write index as a tree</code></pre>
+
+<h3>Ref manipulation</h3>
+<pre><code>git update-ref refs/heads/main &lt;hash&gt;      # set a ref
+git update-ref -d refs/heads/branch        # delete a ref
+git symbolic-ref HEAD refs/heads/main      # point HEAD at a branch
+git for-each-ref                            # list all refs (branches, tags, etc.)
+git for-each-ref refs/heads/                # only branches
+git for-each-ref --format='%(refname:short) %(objectname:short)' refs/heads/</code></pre>
+
+<h3>History walks</h3>
+<pre><code>git rev-list HEAD                 # all commit hashes reachable from HEAD
+git rev-list --count HEAD         # how many commits in history
+git rev-list HEAD --not main      # commits in HEAD not in main
+git rev-list --objects --all      # all reachable objects (commits, trees, blobs)</code></pre>
+
+<h2>12.5 The object database on disk</h2>
+
+<div class="lab">
+<h4>Lab 12B — Look at how objects are stored</h4>
+
+<pre><code>cd ~/git-workshop/akash-laptop
+
+# Loose objects — each in its own file
+ls .git/objects/ | head
+# Folders named with first 2 hex chars of object hashes; files in each have rest
+
+# After many operations, Git "packs" objects into packfiles for efficiency
+ls .git/objects/pack/
+# May be empty if you've never gc'd
+
+# Force packing
+git gc
+ls .git/objects/pack/
+# Should now have .pack and .idx files</code></pre>
+</div>
+
+<p>Loose objects are simple: one zlib-compressed blob per file, named by hash. Packfiles are a compressed deduplicated archive — same content stored once, with deltas between similar objects. <code>git gc</code> creates packfiles to keep the repo small. <code>git fsck</code> verifies everything's consistent.</p>
+
+<pre><code># Inspect a packfile
+git verify-pack -v .git/objects/pack/pack-&lt;hash&gt;.idx
+
+# Force aggressive repacking
+git gc --aggressive --prune=now</code></pre>
+
+<h2>12.6 The reflog under the hood</h2>
+
+<p>The reflog is just files in <code>.git/logs/</code>:</p>
+
+<pre><code>cat .git/logs/HEAD
+# 0000000... &lt;hash1&gt; Akash &lt;email&gt; &lt;timestamp&gt; commit (initial): Initial
+# &lt;hash1&gt;   &lt;hash2&gt; Akash &lt;email&gt; &lt;timestamp&gt; commit: Add Y
+# ...
+
+cat .git/logs/refs/heads/main
+# Per-branch reflog</code></pre>
+
+<p>That's it. <code>git reflog</code> is just a pretty printer for these files. Knowing this is reassuring — your safety net is just text on disk.</p>
+
+<h2>12.7 The packed-refs file</h2>
+
+<p>For performance, Git eventually moves loose refs (one tiny file per branch) into a single packed-refs file:</p>
+
+<pre><code>cat .git/packed-refs 2&gt;/dev/null | head
+# # pack-refs with: peeled fully-peeled
+# &lt;hash&gt; refs/heads/main
+# &lt;hash&gt; refs/remotes/origin/main
+# ...
+
+# Force packing
+git pack-refs --all
+
+# After packing, .git/refs/heads/ may be empty — refs live in packed-refs.
+# Both work the same; loose refs override packed entries.</code></pre>
+
+<h2>12.8 Run-length compression of similar objects</h2>
+
+<p>Git's packfile format stores similar objects as deltas. If you have 100 commits, each adding one line to a 1MB file, Git doesn't store 100 copies of the file — it stores one full version and 99 deltas (~~ a few bytes each).</p>
+
+<p>This is why repos stay small even with long histories. And why <code>git gc</code> can dramatically shrink a repo that's grown loose-object-heavy.</p>
+
+<h2>12.9 The protocol Git uses to push/pull</h2>
+
+<p>Briefly: when you <code>git push</code>, your client and the remote negotiate which objects each side has, then transfer only the missing ones (as a packfile). Modern Git uses "protocol v2" which is much faster on huge repos because it doesn't enumerate every ref.</p>
+
+<pre><code># Force protocol v2 (default in modern Git)
+git config --global protocol.version 2
+
+# See the protocol in action
+GIT_TRACE_PACKET=1 git fetch
+# Floods your terminal with the wire-protocol messages</code></pre>
+
+<h2>12.10 Server-side hooks</h2>
+
+<p>Hooks aren't just client-side. Git servers (the bare repos) can run hooks too:</p>
+
+<ul>
+<li><code>pre-receive</code> — runs once when client pushes. Reject everything if any check fails.</li>
+<li><code>update</code> — runs once per ref being updated. Per-ref policies (e.g., "only admins can push to main").</li>
+<li><code>post-receive</code> — runs after a successful push. Trigger CI, send notifications.</li>
+</ul>
+
+<div class="lab">
+<h4>Lab 12C — Server-side hook on your bare repo</h4>
+
+<pre><code># Add a server-side hook to the central.git
+cd ~/git-workshop/central.git/hooks
+cp pre-receive.sample pre-receive 2&gt;/dev/null || true
+
+cat &gt; pre-receive &lt;&lt;'EOF'
+#!/bin/bash
+while read oldrev newrev refname; do
+    if [[ "$refname" == "refs/heads/main" ]]; then
+        if [ "$oldrev" != "0000000000000000000000000000000000000000" ]; then
+            # Block force-pushes to main by checking if oldrev is reachable from newrev
+            if ! git merge-base --is-ancestor "$oldrev" "$newrev"; then
+                echo "ERROR: non-fast-forward push to main is not allowed." &gt;&amp;2
+                exit 1
+            fi
+        fi
+    fi
+done
+exit 0
+EOF
+chmod +x pre-receive
+
+# Test: try to force-push to main from akash-laptop
+cd ~/git-workshop/akash-laptop
+git switch main
+git reset --hard HEAD~1     # rewind locally
+git push --force            # would normally succeed against an unprotected remote
+# But the hook blocks it: ERROR: non-fast-forward push to main is not allowed.
+
+# Recover
+git fetch
+git reset --hard origin/main</code></pre>
+
+<p>This is exactly how GitHub's "branch protection rules" work under the hood — a sophisticated pre-receive hook.</p>
+</div>
+
+<h2>12.11 Garbage collection deep dive</h2>
+
+<p>Git automatically runs <code>git gc --auto</code> after various operations when loose objects accumulate. You can tune or trigger manually:</p>
+
+<pre><code># Manual GC
+git gc                           # standard
+git gc --aggressive              # deeper packing (slower, smaller result)
+git gc --prune=now               # also remove unreachable objects right now
+git gc --prune=now --aggressive  # nuclear option
+
+# Settings
+git config gc.auto 6700            # number of loose objects before auto-gc
+git config gc.reflogExpire 90.days
+git config gc.reflogExpireUnreachable 30.days
+git config gc.pruneExpire 2.weeks.ago
+
+# Background maintenance (Git 2.30+)
+git maintenance start              # schedules background GC and other tasks
+git maintenance run --task=gc      # run a specific task now</code></pre>
+
+<h2>12.12 Reading the man pages</h2>
+
+<p>Every command has a man page with every flag. Worth opening once for commands you use often:</p>
+
+<pre><code>man git-rebase
+man git-log
+man git-config
+
+# Or via git help
+git help rebase
+git help log
+
+# Quick summary
+git rebase --help
+git rebase -h</code></pre>
+
+<p>The man pages have a famously dense, terse style — but once you know the mental model from this Part, they read clearly.</p>
+
+<h2>12.13 Building tools on top of Git</h2>
+
+<p>Plumbing is what you use to write Git-aware tools. A few examples of what you can do:</p>
+
+<pre><code># A script that finds the largest blobs in history
+git rev-list --objects --all | \
+  git cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' | \
+  awk '/^blob/ {print substr($0,index($0,$4))}' | \
+  sort --numeric-sort --key=2 | \
+  tail -20
+
+# Get the diff of a single file in JSON
+for hash in $(git log --format=%H -- src/main.py); do
+  git show $hash --format='{"hash":"%H","author":"%an","date":"%ad","subject":"%s"}' -- src/main.py
+done
+
+# Custom merge driver as a shell script (referenced from .gitattributes)
+#!/bin/bash
+# Resolve YAML conflicts by sorting keys alphabetically
+# %O = ancestor, %A = ours, %B = theirs
+yq merge "$2" "$3" &gt; "$2"
+exit 0</code></pre>
+
+<div class="external-ref">
+<strong>External reference:</strong> The canonical deep-dive into Git internals is the <a href="https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain" target="_blank">"Git Internals" chapter</a> of Pro Git. After this Part, you should be able to read it linearly.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> Mary Rose Cook's <a href="https://maryrosecook.com/blog/post/git-from-the-inside-out" target="_blank">"Git from the Inside Out"</a> walks through every operation with diagrams. The clearest explanation in existence.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> Aditya Mukerjee's <a href="https://wildlyinaccurate.com/a-hackers-guide-to-git/" target="_blank">"A Hacker's Guide to Git"</a> is another excellent internals walkthrough, focused on what scripting/tooling possibilities each plumbing command unlocks.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> If you want to truly impress in a Git-expert interview, read Linus Torvalds' <a href="https://www.youtube.com/watch?v=4XpnKHJAok8" target="_blank">2007 Google Tech Talk on Git</a>. It's the original design philosophy from the creator. Unhinged in places, brilliant throughout.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> James Coglan's <a href="https://shop.jcoglan.com/building-git/" target="_blank">"Building Git"</a> is a book that walks through implementing a working Git clone in Ruby. ~600 pages, multi-week project. If you want to <em>really</em> understand Git, this is the deep end.
+</div>
+
+<h2>12.14 What "expert at Git" actually means</h2>
+
+<p>If you've made it to the end of Part 12 and done the labs:</p>
+
+<ul>
+<li>You can explain what a commit, tree, and blob are, how they relate, and how Git stores them.</li>
+<li>You know that branches and tags are just files containing hashes.</li>
+<li>You understand the three trees (working dir, index, HEAD) and which command touches which.</li>
+<li>You can recover from any disaster using reflog and fsck.</li>
+<li>You can read the man pages and figure out commands you've never used.</li>
+<li>You can explain to a teammate why <code>rebase</code> is "destructive" and when to use it vs <code>merge</code>.</li>
+<li>You can set up hooks, sign commits, manage worktrees, and use sparse checkout.</li>
+<li>You can read the Pro Git internals chapter without confusion.</li>
+<li>You can interview for jobs that require Git expertise without anxiety.</li>
+</ul>
+
+<p>That's the bar. You're past it.</p>
+
+<nav class="page-nav"><a href="part-11-advanced.html" class="nav-prev">Part 11: Advanced Git</a><a href="appendix-cheatsheet.html" class="nav-next">Appendix A: Cheatsheet</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-12-internals";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

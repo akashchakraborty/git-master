@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 2: The Mental Model</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 2: The Mental Model</h1>
+
+<p>You can do daily Git without this. But you can't do <em>advanced</em> Git without it. Twenty minutes here pays back forever. This is also the part interviewers probe — knowing this distinguishes you from a Git "user."</p>
+
+<h2>2.1 Look inside .git</h2>
+
+<div class="lab">
+<h4>Lab 2A — Peek at the database</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+ls -la .git/
+
+# Important things you'll see:
+# HEAD       — points to current branch
+# config     — local repo settings
+# index      — the staging area (binary file)
+# objects/   — the actual database (every commit, tree, blob)
+# refs/      — branches and tags as text files
+# logs/      — the reflog (your safety net)
+# hooks/     — scripts that run at Git events
+
+cat .git/HEAD
+# ref: refs/heads/main
+
+cat .git/refs/heads/main
+# &lt;some-40-char-hex-hash&gt;        ← the commit your main branch points to
+
+ls .git/refs/heads/
+# main</code></pre>
+
+<p>That hash is the latest commit on main. Inspect it:</p>
+<pre><code>HASH=$(cat .git/refs/heads/main)
+echo $HASH
+git cat-file -t $HASH       # type
+# commit
+git cat-file -p $HASH       # contents
+# tree &lt;tree-hash&gt;
+# parent &lt;parent-hash&gt;
+# author Akash Kumar &lt;...&gt;
+# committer Akash Kumar &lt;...&gt;
+#
+# commit message</code></pre>
+
+<p>A commit is just a small text record pointing to a tree (snapshot of all files). Look at the tree:</p>
+<pre><code>TREE=$(git cat-file -p $HASH | grep '^tree' | awk '{print $2}')
+git cat-file -p $TREE
+# 100644 blob &lt;hash&gt;    .gitignore
+# 100644 blob &lt;hash&gt;    README.md
+# 040000 tree &lt;hash&gt;    docs
+# 040000 tree &lt;hash&gt;    src</code></pre>
+
+<p>And a blob:</p>
+<pre><code># Pick any blob hash from the output above
+BLOB=&lt;some-hash-from-output&gt;
+git cat-file -p $BLOB
+# (file contents)</code></pre>
+
+<p>You've literally walked Git's database from commit → tree → blob.</p>
+</div>
+
+<h2>2.2 The four object types</h2>
+
+<ol>
+<li><strong>Blob</strong> — file contents (no name, no path).</li>
+<li><strong>Tree</strong> — directory listing mapping names → blobs/subtrees.</li>
+<li><strong>Commit</strong> — pointer to a tree + parent commit(s) + author + message.</li>
+<li><strong>Tag</strong> — annotated pointer to a commit (releases). Lightweight tags are just refs.</li>
+</ol>
+
+<p>All four are stored under <code>.git/objects/</code> as files named by their SHA-1 hash. Compressed with zlib. That's the entire database.</p>
+
+<div class="callout">
+<strong>Critical insight:</strong> a commit is a complete snapshot, not a diff. Git computes diffs on demand. Internally, every commit has a full tree of every file. Identical files across commits share the same blob (deduplication). This is why Git is fast and small despite "storing snapshots."
+</div>
+
+<h2>2.3 Refs are just files with hashes</h2>
+
+<ul>
+<li><strong>Branches</strong> live in <code>.git/refs/heads/</code> — one tiny file per branch, containing the commit hash the branch points to.</li>
+<li><strong>Tags</strong> in <code>.git/refs/tags/</code>.</li>
+<li><strong>Remote-tracking branches</strong> in <code>.git/refs/remotes/origin/</code> — your cached view of the remote.</li>
+<li><strong>HEAD</strong> in <code>.git/HEAD</code> — special ref pointing to the currently checked-out branch (or to a commit directly in "detached HEAD" mode).</li>
+</ul>
+
+<p>A branch is literally just a 41-byte text file. Creating a branch = creating that file. Deleting a branch = deleting that file (the commits it pointed to remain in <code>objects/</code>).</p>
+
+<div class="lab">
+<h4>Lab 2B — Create a branch by hand, no Git command</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Get the current commit hash
+HASH=$(git rev-parse HEAD)
+
+# "Create a branch" by writing the file directly
+echo $HASH &gt; .git/refs/heads/manual-branch
+
+# Git sees it
+git branch
+# *  main
+#    manual-branch
+
+git switch manual-branch
+# Switched to branch 'manual-branch'
+
+# Done. We just created a branch without using git branch.</code></pre>
+
+<p>This is what's actually happening every time you run <code>git branch foo</code>: it writes one file. That's why branching is so cheap in Git.</p>
+
+<p>Clean up:</p>
+<pre><code>git switch main
+git branch -d manual-branch</code></pre>
+</div>
+
+<h2>2.4 The three "trees" — working dir, index, HEAD</h2>
+
+<table>
+<tr><th>Area</th><th>What it is</th><th>How to see</th></tr>
+<tr><td>Working directory</td><td>Files on disk you edit</td><td><code>ls</code>, your editor</td></tr>
+<tr><td>Index (staging area)</td><td>Snapshot you're building for next commit</td><td><code>git diff --cached</code>, <code>git ls-files --stage</code></td></tr>
+<tr><td>HEAD (repository)</td><td>The committed history</td><td><code>git log</code>, <code>git show HEAD</code></td></tr>
+</table>
+
+<div class="lab">
+<h4>Lab 2C — See the three trees in action</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Edit a file
+echo "# new section" &gt;&gt; README.md
+
+git diff           # diff between WORKING DIR and INDEX (and INDEX === HEAD right now)
+# Shows: + # new section
+
+git add README.md
+git diff           # now empty — working dir matches index
+git diff --cached  # diff between INDEX and HEAD — shows + # new section
+
+git commit -m "Add README section"
+git diff --cached  # empty — index matches HEAD now</code></pre>
+
+<p>The three diff commands give you three different views:</p>
+<ul>
+<li><code>git diff</code> — what's NEW since I last staged?</li>
+<li><code>git diff --cached</code> — what's STAGED for the next commit?</li>
+<li><code>git diff HEAD</code> — what's UNCOMMITTED, period? (sum of the two above)</li>
+</ul>
+</div>
+
+<p>Most Git command behavior is about which of these three trees they touch. Reset modes (Part 6) are the clearest example.</p>
+
+<h2>2.5 The DAG (Directed Acyclic Graph)</h2>
+
+<p>Commits form a graph, not a list. Every commit knows its parent(s). A merge commit has two parents. Branches are labels on commits in this graph.</p>
+
+<pre><code>A---B---C---D  (main)
+         \
+          E---F  (feature)</code></pre>
+
+<p>"Acyclic" because no commit can be its own ancestor — that would be a paradox. Git enforces this structurally.</p>
+
+<div class="lab">
+<h4>Lab 2D — Visualize the DAG</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>git log --all --graph --oneline
+# Currently linear because no branches yet</code></pre>
+
+<p>Set a permanent alias for this — you'll use it constantly:</p>
+<pre><code>git config --global alias.lg "log --graph --pretty=format:'%C(yellow)%h%Creset -%C(red)%d%Creset %s %C(green)(%cr) %C(blue)&lt;%an&gt;%Creset' --abbrev-commit --all"
+git lg</code></pre>
+
+<p>From now on, <code>git lg</code> shows you the graph. Use it after every operation in this curriculum to visualize what just happened.</p>
+</div>
+
+<h2>2.6 What happens during commit (the lifecycle)</h2>
+
+<p>When you run <code>git commit</code>, Git:</p>
+<ol>
+<li>Reads the index — the snapshot you've been building.</li>
+<li>Writes a tree object representing that snapshot.</li>
+<li>Writes a commit object pointing to that tree, with the previous commit as parent, plus your author/message.</li>
+<li>Updates the current branch's ref to point to the new commit.</li>
+<li>Updates HEAD if needed (it usually doesn't change — it still points to the same branch, which now points to the new commit).</li>
+</ol>
+
+<p>You'll do all of this manually with plumbing commands in Part 12.</p>
+
+<h2>2.7 The single most important rule</h2>
+
+<div class="callout">
+<strong>Almost nothing in Git is destructive if it's already committed.</strong> Every committed object lives in <code>.git/objects/</code> for ~30 days even after no branch points to it. <code>git reflog</code> remembers every move HEAD made. If you panic, run <code>git reflog</code> first.
+</div>
+
+<p>What actually destroys data:</p>
+<ul>
+<li>Editing files and not committing, then <code>git restore</code> on them — <strong>uncommitted work is lost</strong>.</li>
+<li><code>git clean -fd</code> — deletes untracked files. <strong>Gone.</strong></li>
+<li><code>git push --force</code> on a branch others have pulled — recoverable only if someone has them locally.</li>
+<li><code>git gc --prune=now</code> with very aggressive options can purge objects older than reflog window.</li>
+</ul>
+
+<p>Everything else is recoverable. We'll prove this in Part 9.</p>
+
+<div class="external-ref">
+<strong>External reference:</strong> If you want the deepest, clearest explanation of Git's internals with hand-drawn diagrams, read Mary Rose Cook's <a href="https://maryrosecook.com/blog/post/git-from-the-inside-out" target="_blank">"Git from the Inside Out"</a>. It's the single best resource on the topic. Worth ~45 minutes to read carefully.
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> The official Pro Git book chapter on internals: <a href="https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain" target="_blank">Git Internals — Plumbing and Porcelain</a>. Read it after Part 12 of this guide.
+</div>
+
+<nav class="page-nav"><a href="part-01-first-commits.html" class="nav-prev">Part 1: First Commits</a><a href="part-03-branching.html" class="nav-next">Part 3: Branching</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-02-mental-model";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>

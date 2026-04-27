@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 1: First Commits</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button class="mobile-nav-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <a href="index.html" class="home-link">📘 Git Mastery</a>
+
+  <h3>Workshop</h3>
+  <ul>
+    <li><a href="part-00-setup.html" data-slug="part-00-setup">0. Workshop Setup</a></li>
+    <li><a href="part-01-first-commits.html" data-slug="part-01-first-commits">1. First Commits</a></li>
+    <li><a href="part-02-mental-model.html" data-slug="part-02-mental-model">2. Mental Model</a></li>
+    <li><a href="part-03-branching.html" data-slug="part-03-branching">3. Branching</a></li>
+  </ul>
+
+  <h3>Collaboration</h3>
+  <ul>
+    <li><a href="part-04-two-person.html" data-slug="part-04-two-person">4. Two-Person Lab</a></li>
+    <li><a href="part-05-conflicts.html" data-slug="part-05-conflicts">5. Merge Conflicts</a></li>
+    <li><a href="part-06-rewriting.html" data-slug="part-06-rewriting">6. Rewriting History</a></li>
+    <li><a href="part-07-disasters.html" data-slug="part-07-disasters">7. Disasters</a></li>
+  </ul>
+
+  <h3>Mastery</h3>
+  <ul>
+    <li><a href="part-08-investigation.html" data-slug="part-08-investigation">8. Investigation</a></li>
+    <li><a href="part-09-recovery.html" data-slug="part-09-recovery">9. Recovery</a></li>
+    <li><a href="part-10-open-source.html" data-slug="part-10-open-source">10. Open Source PR</a></li>
+    <li><a href="part-11-advanced.html" data-slug="part-11-advanced">11. Advanced Git</a></li>
+    <li><a href="part-12-internals.html" data-slug="part-12-internals">12. Internals</a></li>
+  </ul>
+
+  <h3>Reference</h3>
+  <ul>
+    <li><a href="appendix-cheatsheet.html" data-slug="appendix-cheatsheet">A. Cheatsheet</a></li>
+    <li><a href="appendix-resources.html" data-slug="appendix-resources">B. External Refs</a></li>
+    <li><a href="appendix-faq.html" data-slug="appendix-faq">C. FAQ</a></li>
+  </ul>
+</aside>
+<main class="content">
+<h1>Part 1: First Commits</h1>
+
+<p>The five commands you'll use 100 times a day. We'll do them.</p>
+
+<h2>1.1 The daily loop</h2>
+
+<p>The basic rhythm of working with Git:</p>
+
+<pre><code>edit file → git status → git diff → git add → git commit → git push</code></pre>
+
+<div class="lab">
+<h4>Lab 1A — Your first commits</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cd ~/git-workshop/akash-laptop
+
+# Create a project structure
+mkdir -p src tests docs
+echo 'def triage(message): pass' &gt; src/main.py
+echo '# Architecture' &gt; docs/architecture.md
+
+# What does Git see?
+git status</code></pre>
+
+<p>Expected output: red lines listing the new files as "Untracked files."</p>
+
+<pre><code># Stage and commit
+git add src/main.py
+git status                  # src/main.py is now green ("Changes to be committed")
+
+git commit -m "Add empty triage function"
+
+# Stage and commit the docs
+git add docs/architecture.md
+git commit -m "Start architecture doc"
+
+# History so far
+git log --oneline
+# 3 commits (initial + your two)
+
+git push</code></pre>
+</div>
+
+<h2>1.2 The single most useful command: <code>git add -p</code></h2>
+
+<p>Most beginners use <code>git add .</code> — staging everything. This is how debug prints, accidental edits, and unrelated changes leak into commits. <code>git add -p</code> walks through your changes hunk by hunk and asks "stage this?"</p>
+
+<div class="lab">
+<h4>Lab 1B — Hunk-by-hunk staging</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Make TWO different changes in one file — one good, one accidental
+nano src/main.py</code></pre>
+
+<p>Replace the file's contents with:</p>
+<pre><code>def triage(message):
+    """Classify a customer message."""
+    print("DEBUG: entered triage")    # accidental debug print
+    return "BILLING"</code></pre>
+
+<p>Now stage interactively:</p>
+<pre><code>git add -p src/main.py</code></pre>
+
+<p>Git shows you the hunk and asks <code>Stage this hunk [y,n,q,a,d,s,e,?]?</code>. Press <code>s</code> to split the hunk into smaller pieces if possible. Press <code>y</code> to stage the docstring + return statement. When the debug print hunk shows up, press <code>n</code> to skip it.</p>
+
+<p>The full prompt menu:</p>
+<ul>
+<li><code>y</code> — stage this hunk</li>
+<li><code>n</code> — skip this hunk</li>
+<li><code>s</code> — split into smaller hunks</li>
+<li><code>e</code> — manually edit the hunk in your editor</li>
+<li><code>q</code> — quit, don't stage anything else</li>
+<li><code>a</code> — stage this hunk and all later ones in this file</li>
+<li><code>d</code> — don't stage this hunk or any later ones in this file</li>
+<li><code>?</code> — help</li>
+</ul>
+
+<pre><code>git status
+# src/main.py: shown TWICE — once staged (the good change), once unstaged (the print)
+
+git diff             # the unstaged debug print
+git diff --cached    # the staged real change
+
+git commit -m "Implement basic triage classifier"
+
+# The debug print is still in your working tree, unstaged. Discard it:
+git restore src/main.py
+cat src/main.py        # debug print is gone</code></pre>
+
+<p>You just shipped a clean commit while leaving the unwanted change behind, then discarded it. This is the workflow.</p>
+</div>
+
+<h2>1.3 Writing commit messages that don't suck</h2>
+
+<p>Convention that's stuck for 20 years:</p>
+
+<pre><code>Short summary in imperative mood, &lt;= 50 chars
+
+Longer explanation if needed, wrapped at 72 chars. Explain
+*why*, not *what* — the diff already shows what.
+
+Refs: JIRA-1234</code></pre>
+
+<p>Imperative mood = "Fix bug" not "Fixed bug" or "Fixes bug". Reason: Git itself uses imperative ("Merge branch...", "Revert..."), so your messages match.</p>
+
+<table>
+<tr><th>Bad</th><th>Good</th></tr>
+<tr><td><code>fixes</code></td><td><code>Fix race condition in license renewal</code></td></tr>
+<tr><td><code>WIP</code></td><td><code>Add Qdrant retry logic for transient timeouts</code></td></tr>
+<tr><td><code>updated stuff</code></td><td><code>Refactor triage agent for tool-calling fallback</code></td></tr>
+<tr><td><code>final fix v2</code></td><td><code>Handle empty payload in webhook handler</code></td></tr>
+</table>
+
+<div class="lab">
+<h4>Lab 1C — A proper multi-line commit message</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>echo "ESCALATION_THRESHOLD = 0.85" &gt;&gt; src/main.py
+git add src/main.py
+
+# Open the editor by NOT passing -m
+git commit</code></pre>
+
+<p>In the editor, write:</p>
+<pre><code>Add escalation threshold constant
+
+Triage confidence below this value should escalate to a human
+agent rather than auto-respond. 0.85 chosen based on the
+benchmark in tests/test_classifier.py.
+
+Refs: ITSM-4421</code></pre>
+
+<p>Save and close. View it:</p>
+<pre><code>git log -1                      # show last commit with full message
+git log --oneline -5            # short view
+git push</code></pre>
+</div>
+
+<div class="external-ref">
+<strong>External reference:</strong> The classic essay on commit messages is Tim Pope's <a href="https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html" target="_blank">"A Note About Git Commit Messages"</a>. Read it once. Many teams now use the <a href="https://www.conventionalcommits.org/" target="_blank">Conventional Commits</a> standard for automated changelog generation — worth knowing if you contribute to popular open-source projects.
+</div>
+
+<h2>1.4 .gitignore — set this up before your first <code>git add .</code></h2>
+
+<div class="lab">
+<h4>Lab 1D — Add a .gitignore</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code>cat &gt; .gitignore &lt;&lt;'EOF'
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets
+.env
+.env.local
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+EOF
+
+git add .gitignore
+git commit -m "Add .gitignore"
+git push</code></pre>
+
+<p>Now create files matching these patterns and verify Git ignores them:</p>
+<pre><code>echo "fake_secret=xyz" &gt; .env
+mkdir __pycache__
+echo "binary stuff" &gt; __pycache__/main.cpython-310.pyc
+
+git status
+# Should show: nothing to commit, working tree clean</code></pre>
+</div>
+
+<p>Got a tricky pattern? Test it:</p>
+<pre><code>git check-ignore -v path/to/file
+# Outputs: .gitignore:5:pattern  path/to/file
+# (which file, which line, which pattern matched)</code></pre>
+
+<div class="external-ref">
+<strong>External reference:</strong> GitHub maintains a <a href="https://github.com/github/gitignore" target="_blank">comprehensive collection of .gitignore templates</a> for every language and IDE. Don't write yours from scratch — copy from there.
+</div>
+
+<h2>1.5 What if I already committed something I shouldn't have?</h2>
+
+<div class="lab">
+<h4>Lab 1E — Untracking a file that's already in Git</h4>
+
+<p><span class="role role-akash">AKASH</span></p>
+<pre><code># Pretend you accidentally committed a config with a secret
+echo "API_KEY=ghp_real_secret_value_xyz" &gt; config.txt
+git add config.txt
+git commit -m "Add config (whoops)"
+
+# Realize the mistake. Stop tracking it but keep the local file:
+git rm --cached config.txt
+echo "config.txt" &gt;&gt; .gitignore
+
+git status
+# config.txt: deleted (from index)
+# .gitignore: modified
+
+git add .gitignore
+git commit -m "Stop tracking config.txt"
+git push</code></pre>
+
+<p>The file is no longer tracked, but the secret is still in <em>history</em>. Anyone who clones can run <code>git log -p</code> and see it. Truly purging history is in Part 7. For real secrets: <strong>rotate the key immediately</strong> and treat it as compromised, regardless of what you do next.</p>
+</div>
+
+<h2>1.6 The empty commit and other tiny tricks</h2>
+
+<pre><code># Empty commit (no file changes) — useful for triggering CI, marking events
+git commit --allow-empty -m "Trigger redeploy"
+
+# Show what's in the staging area
+git ls-files --stage
+
+# What would be in the next commit?
+git diff --cached --stat
+
+# Quickly amend the most recent commit including a file you forgot
+git add forgotten.py
+git commit --amend --no-edit</code></pre>
+
+<nav class="page-nav"><a href="part-00-setup.html" class="nav-prev">Part 0: Workshop Setup</a><a href="part-02-mental-model.html" class="nav-next">Part 2: The Mental Model</a></nav>
+</main>
+<script>
+// Highlight current page in sidebar
+(function() {
+  const slug = "part-01-first-commits";
+  document.querySelectorAll('.sidebar a[data-slug]').forEach(a => {
+    if (a.getAttribute('data-slug') === slug) a.classList.add('current');
+  });
+})();
+</script>
+</body>
+</html>
